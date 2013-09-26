@@ -1350,6 +1350,8 @@ typedef enum {
     CAM_INTF_PARM_GET_IMG_PROP,
     /* Indicates streams this request needs buffers on */
     CAM_INTF_META_STREAM_TYPE_MASK,
+    /* Whether the stream buffer corresponding this frame is dropped or not */
+    CAM_INTF_META_FRAME_DROPPED,
     CAM_INTF_PARM_MAX
 } cam_intf_parm_type_t;
 
@@ -1473,6 +1475,11 @@ typedef enum {
     CAM_FLASH_CTRL_SINGLE,
     CAM_FLASH_CTRL_TORCH
 } cam_flash_ctrl_t;
+
+typedef struct {
+    uint8_t frame_dropped; /*  This flag indicates whether any stream buffer is dropped or not */
+    uint32_t stream_type_mask; /* if dropped, Stream type mask of dropped streams */
+} cam_frame_dropped_t;
 
 typedef struct {
     uint8_t ae_mode;
