@@ -153,6 +153,7 @@ camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
     .reserved                           = {0},
 };
 
+int QCamera3HardwareInterface::kMaxInFlight = 5;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -1098,23 +1099,23 @@ int QCamera3HardwareInterface::processCaptureRequest(
       ts.tv_sec += 5;
     }
     //Block on conditional variable
-    mPendingRequest = 1;
-    while (mPendingRequest == 1) {
-      if (!isValidTimeout) {
-        ALOGV("%s: Blocking on conditional wait", __func__);
-        pthread_cond_wait(&mRequestCond, &mMutex);
-      }
-      else {
-        ALOGV("%s: Blocking on timed conditional wait", __func__);
-        rc = pthread_cond_timedwait(&mRequestCond, &mMutex, &ts);
-        if (rc == ETIMEDOUT) {
-          rc = -ENODEV;
-          ALOGE("%s: Unblocked on timeout!!!!", __func__);
-          break;
+    mPendingRequest++;
+    do {
+        if (!isValidTimeout) {
+            ALOGV("%s: Blocking on conditional wait", __func__);
+            pthread_cond_wait(&mRequestCond, &mMutex);
         }
-      }
-      ALOGV("%s: Unblocked", __func__);
-    }
+        else {
+            ALOGV("%s: Blocking on timed conditional wait", __func__);
+            rc = pthread_cond_timedwait(&mRequestCond, &mMutex, &ts);
+            if (rc == ETIMEDOUT) {
+                rc = -ENODEV;
+                ALOGE("%s: Unblocked on timeout!!!!", __func__);
+                break;
+            }
+        }
+        ALOGV("%s: Unblocked", __func__);
+    }while (mPendingRequest >= kMaxInFlight);
 
     pthread_mutex_unlock(&mMutex);
 
@@ -1248,6 +1249,7 @@ void QCamera3HardwareInterface::captureResultCb(mm_camera_super_buf_t *metadata_
             mCallbackOps->notify(mCallbackOps, &notify_msg);
             ALOGV("%s: notify frame_number = %d, capture_time = %lld", __func__,
                     i->frame_number, capture_time);
+            mPendingRequest--;
 
             // Send empty metadata with already filled buffers for dropped metadata
             // and send valid metadata with already filled buffers for current metadata
@@ -1364,7 +1366,6 @@ done_metadata:
         }
         if (!max_buffers_dequeued) {
             // Unblock process_capture_request
-            mPendingRequest = 0;
             pthread_cond_signal(&mRequestCond);
         }
     } else {

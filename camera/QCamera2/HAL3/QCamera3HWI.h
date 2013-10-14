@@ -177,8 +177,8 @@ public:
     void getThumbnailSize(cam_dimension_t &dim);
     uint32_t getJpegQuality();
     QCamera3Exif *getExifData();
-    int32_t m_max_pic_width;
-    int32_t m_max_pic_height;
+public:
+    static int kMaxInFlight;
 private:
     camera3_device_t   mCameraDevice;
     uint32_t           mCameraId;
