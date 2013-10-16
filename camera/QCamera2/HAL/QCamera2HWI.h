@@ -342,6 +342,9 @@ private:
     uint32_t getJpegQuality();
     uint32_t getJpegRotation();
     void getOrientation();
+    inline int getFlash(){ return mFlash; }
+    inline int getFlashPresence(){ return mFlashPresence; }
+    inline int getRedeye(){ return mRedEye; }
     QCameraExif *getExifData();
 
     int32_t processAutoFocusEvent(cam_auto_focus_data_t &focus_data);
@@ -525,7 +528,6 @@ private:
     qcamera_thermal_level_enum_t mThermalLevel;
     bool m_HDRSceneEnabled;
     bool mLongshotEnabled;
-
     int32_t m_max_pic_width;
     int32_t m_max_pic_height;
     pthread_t mLiveSnapshotThread;

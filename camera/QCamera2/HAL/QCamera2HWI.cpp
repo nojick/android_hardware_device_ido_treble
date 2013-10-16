@@ -5880,6 +5880,11 @@ QCameraExif *QCamera2HardwareInterface::getExifData()
 
     pthread_mutex_lock(&m_parm_lock);
 
+    //set flash value
+    mFlash = mParameters.getFlashValue();
+    mRedEye = mParameters.getRedEyeValue();
+    mFlashPresence = mParameters.getSupportedFlashModes();
+
     // add exif entries
     String8 dateTime, subSecTime;
     rc = mParameters.getExifDateTime(dateTime, subSecTime);
