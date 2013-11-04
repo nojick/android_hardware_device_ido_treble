@@ -102,6 +102,7 @@ public:
     static void releaseFrameData(void *data, void *user_data);
     int32_t configStream();
     bool isDeffered() const { return mDefferedAllocation; }
+    void deleteStream();
 
     uint8_t getBufferCount() { return mNumBufs; }
 
@@ -181,6 +182,8 @@ private:
     int32_t invalidateBuf(uint32_t index);
     int32_t cleanInvalidateBuf(uint32_t index);
     int32_t calcOffset(cam_stream_info_t *streamInfo);
+    int32_t unmapStreamInfoBuf();
+    int32_t releaseStreamInfoBuf();
     bool mDefferedAllocation;
 
     bool wait_for_cond;
