@@ -7843,35 +7843,35 @@ int32_t QCameraParameters::getStreamRotation(cam_stream_type_t streamType,
     featureConfig.rotation = ROTATE_0;
     int swapDim = 0;
     switch (streamType) {
-        case CAM_STREAM_TYPE_VIDEO:
-            switch(rotationParam) {
-                case 90:
-                    featureConfig.feature_mask |= CAM_QCOM_FEATURE_ROTATION;
-                    featureConfig.rotation = ROTATE_90;
-                    swapDim = 1;
-                    break;
-                case 180:
-                    featureConfig.feature_mask |= CAM_QCOM_FEATURE_ROTATION;
-                    featureConfig.rotation = ROTATE_180;
-                    break;
-                case 270:
-                    featureConfig.feature_mask |= CAM_QCOM_FEATURE_ROTATION;
-                    featureConfig.rotation = ROTATE_270;
-                    swapDim = 1;
-                    break;
-                default:
-                    featureConfig.rotation = ROTATE_0;
-            }
-            break;
-        case CAM_STREAM_TYPE_PREVIEW:
-        case CAM_STREAM_TYPE_POSTVIEW:
-        case CAM_STREAM_TYPE_SNAPSHOT:
-        case CAM_STREAM_TYPE_RAW:
-        case CAM_STREAM_TYPE_METADATA:
-        case CAM_STREAM_TYPE_OFFLINE_PROC:
-        case CAM_STREAM_TYPE_DEFAULT:
-        default:
-            break;
+    case CAM_STREAM_TYPE_VIDEO:
+           switch(rotationParam) {
+            case 90:
+               featureConfig.feature_mask |= CAM_QCOM_FEATURE_CPP;
+               featureConfig.rotation = ROTATE_90;
+               swapDim = 1;
+               break;
+            case 180:
+               featureConfig.feature_mask |= CAM_QCOM_FEATURE_CPP;
+               featureConfig.rotation = ROTATE_180;
+               break;
+            case 270:
+               featureConfig.feature_mask |= CAM_QCOM_FEATURE_CPP;
+               featureConfig.rotation = ROTATE_270;
+               swapDim = 1;
+              break;
+            default:
+               featureConfig.rotation = ROTATE_0;
+        }
+        break;
+    case CAM_STREAM_TYPE_PREVIEW:
+    case CAM_STREAM_TYPE_POSTVIEW:
+    case CAM_STREAM_TYPE_SNAPSHOT:
+    case CAM_STREAM_TYPE_RAW:
+    case CAM_STREAM_TYPE_METADATA:
+    case CAM_STREAM_TYPE_OFFLINE_PROC:
+    case CAM_STREAM_TYPE_DEFAULT:
+    default:
+        break;
     }
 
     if (swapDim > 0) {
