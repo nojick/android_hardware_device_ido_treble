@@ -222,6 +222,8 @@ public:
     static const char KEY_QC_WB_CCT_MODE[];
     static const char KEY_QC_WB_GAIN_MODE[];
 
+    static const char KEY_INTERNAL_PERVIEW_RESTART[];
+
     // DENOISE
     static const char KEY_QC_DENOISE[];
     static const char KEY_QC_SUPPORTED_DENOISE[];
