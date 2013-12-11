@@ -325,6 +325,7 @@ private:
     bool isRegularCapture();
     bool isCACEnabled();
     bool is4k2kResolution(cam_dimension_t* resolution);
+    bool isCaptureShutterEnabled();
     bool isAFRunning();
     bool isPreviewRestartEnabled();
     cam_pp_feature_config_t getReprocessConfig();
