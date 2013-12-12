@@ -80,6 +80,7 @@ QCameraPostProcessor::QCameraPostProcessor(QCamera2HardwareInterface *cam_ctrl)
       mUseJpegBurst(false),
       mJpegMemOpt(true),
       mNewJpegSessionNeeded(true),
+      mMultipleStages(false)
       m_JpegOutputMemCount(0)
 {
     memset(&mJpegHandle, 0, sizeof(mJpegHandle));
@@ -233,6 +234,8 @@ int32_t QCameraPostProcessor::start(QCameraChannel *pSrcChannel)
     m_dataProcTh.sendCmd(CAMERA_CMD_TYPE_START_DATA_PROC, FALSE, FALSE);
     m_parent->m_cbNotifier.startSnapshots();
     mRawBurstCount = m_parent->numOfSnapshotsExpected();
+
+    mMultipleStages = false;
 
     // Create Jpeg session
     if ( !m_parent->mParameters.getRecordingHintValue() &&
@@ -860,11 +863,8 @@ int32_t QCameraPostProcessor::processPPData(mm_camera_super_buf_t *frame)
         return processRawData(frame);
     }
 
-    if ( m_parent->isLongshotEnabled() ) {
-        // play shutter sound for longshot
-        // after reprocess is done
-        // TODO: Move this after CAC done event
-
+    if ( m_parent->isLongshotEnabled() &&
+         !getMultipleStages() ) {
         m_parent->playShutter();
     }
 
