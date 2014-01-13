@@ -99,6 +99,8 @@ public:
     int32_t configStream();
     bool isDeffered() const { return mDefferedAllocation; }
 
+    uint8_t getBufferCount() { return mNumBufs; }
+
     int mDumpFrame;
     int mDumpMetaFrame;
     int mDumpSkipCnt;
