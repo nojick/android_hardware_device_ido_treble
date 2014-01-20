@@ -65,8 +65,8 @@ public:
                                     cam_crop_data_t &crop_info);
     QCameraStream *getStreamByHandle(uint32_t streamHandle);
     uint32_t getMyHandle() const {return m_handle;};
-    uint8_t getNumOfStreams() const {return m_numStreams;};
-    QCameraStream *getStreamByIndex(uint8_t index);
+    uint32_t getNumOfStreams() const {return m_numStreams;};
+    QCameraStream *getStreamByIndex(uint32_t index);
     QCameraStream *getStreamByServerID(uint32_t serverID);
     int32_t UpdateStreamBasedParameters(QCameraParameters &param);
 
@@ -77,7 +77,7 @@ protected:
     bool m_bAllowDynBufAlloc; // if buf allocation can be in two steps
 
     uint32_t m_handle;
-    uint8_t m_numStreams;
+    uint32_t m_numStreams;
     QCameraStream *mStreams[MAX_STREAM_NUM_IN_BUNDLE];
     mm_camera_buf_notify_t mDataCB;
     void *mUserData;
@@ -119,14 +119,14 @@ public:
                                        cam_pp_feature_config_t &config,
                                        QCameraChannel *pSrcChannel,
                                        uint8_t minStreamBufNum,
-                                       uint32_t burstNum,
+                                       uint8_t burstNum,
                                        cam_padding_info_t *paddingInfo,
                                        QCameraParameters &param,
                                        bool contStream);
     // online reprocess
     int32_t doReprocess(mm_camera_super_buf_t *frame);
     // offline reprocess
-    int32_t doReprocess(int buf_fd, uint32_t buf_length, int32_t &ret_val);
+    int32_t doReprocess(int buf_fd, size_t buf_length, int32_t &ret_val);
 
 private:
     QCameraStream *getStreamBySrouceHandle(uint32_t srcHandle);

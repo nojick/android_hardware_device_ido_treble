@@ -47,6 +47,9 @@ using namespace android;
 
 namespace qcamera {
 #define DATA_PTR(MEM_OBJ,INDEX) MEM_OBJ->getPtr( INDEX )
+
+#define METADATA_MAP_SIZE(MAP) (sizeof(MAP)/sizeof(MAP[0]))
+
 cam_capability_t *gCamCapability[MM_CAMERA_MAX_NUM_SENSORS];
 parm_buffer_t *prevSettings;
 const camera_metadata_t *gStaticMetadata[MM_CAMERA_MAX_NUM_SENSORS];
@@ -155,7 +158,7 @@ camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
  *
  * RETURN     : none
  *==========================================================================*/
-QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId)
+QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId)
     : mCameraId(cameraId),
       mCameraHandle(NULL),
       mCameraOpened(false),
@@ -348,7 +351,7 @@ int QCamera3HardwareInterface::openCamera()
         ALOGE("Failure: Camera already opened");
         return ALREADY_EXISTS;
     }
-    mCameraHandle = camera_open(mCameraId);
+    mCameraHandle = camera_open((uint8_t)mCameraId);
     if (!mCameraHandle) {
         ALOGE("camera_open failed.");
         return UNKNOWN_ERROR;
@@ -619,8 +622,8 @@ int QCamera3HardwareInterface::configureStreams(
     for (size_t i = 0; i < streamList->num_streams; i++) {
         camera3_stream_t *newStream = streamList->streams[i];
         uint32_t stream_usage = newStream->usage;
-        stream_config_info.stream_sizes[i].width = newStream->width;
-        stream_config_info.stream_sizes[i].height = newStream->height;
+        stream_config_info.stream_sizes[i].width = (int32_t)newStream->width;
+        stream_config_info.stream_sizes[i].height = (int32_t)newStream->height;
         if (newStream->stream_type == CAMERA3_STREAM_BIDIRECTIONAL &&
             newStream->format == HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED && jpegStream){
             //for zsl stream the size is jpeg size
@@ -1612,10 +1615,8 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
     if (numFaces > 0) {
         camMetadata.update(ANDROID_STATISTICS_FACE_IDS, faceIds, numFaces);
         camMetadata.update(ANDROID_STATISTICS_FACE_SCORES, faceScores, numFaces);
-        camMetadata.update(ANDROID_STATISTICS_FACE_RECTANGLES,
-            faceRectangles, numFaces*4);
-        camMetadata.update(ANDROID_STATISTICS_FACE_LANDMARKS,
-            faceLandmarks, numFaces*6);
+        camMetadata.update(ANDROID_STATISTICS_FACE_RECTANGLES, faceRectangles, numFaces * 4U);
+        camMetadata.update(ANDROID_STATISTICS_FACE_LANDMARKS, faceLandmarks, numFaces * 6U);
     }
 
     uint8_t  *color_correct_mode =
@@ -1893,12 +1894,12 @@ bool QCamera3HardwareInterface::resetIfNeededROI(cam_area_t* roi,
  *==========================================================================*/
 void QCamera3HardwareInterface::convertLandmarks(cam_face_detection_info_t face, int32_t* landmarks)
 {
-    landmarks[0] = face.left_eye_center.x;
-    landmarks[1] = face.left_eye_center.y;
-    landmarks[2] = face.right_eye_center.x;
-    landmarks[3] = face.right_eye_center.y;
-    landmarks[4] = face.mouth_center.x;
-    landmarks[5] = face.mouth_center.y;
+    landmarks[0] = (int32_t)face.left_eye_center.x;
+    landmarks[1] = (int32_t)face.left_eye_center.y;
+    landmarks[2] = (int32_t)face.right_eye_center.x;
+    landmarks[3] = (int32_t)face.right_eye_center.y;
+    landmarks[4] = (int32_t)face.mouth_center.x;
+    landmarks[5] = (int32_t)face.mouth_center.y;
 }
 
 #define DATA_PTR(MEM_OBJ,INDEX) MEM_OBJ->getPtr( INDEX )
@@ -1914,13 +1915,13 @@ void QCamera3HardwareInterface::convertLandmarks(cam_face_detection_info_t face,
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCamera3HardwareInterface::initCapabilities(int cameraId)
+int QCamera3HardwareInterface::initCapabilities(uint32_t cameraId)
 {
     int rc = 0;
     mm_camera_vtbl_t *cameraHandle = NULL;
     QCamera3HeapMemory *capabilityHeap = NULL;
 
-    cameraHandle = camera_open(cameraId);
+    cameraHandle = camera_open((uint8_t)cameraId);
     if (!cameraHandle) {
         ALOGE("%s: camera_open failed", __func__);
         rc = -1;
@@ -2053,13 +2054,13 @@ void QCamera3HardwareInterface::deinitParameters()
  *
  * RETURN     : max_jpeg_size
  *==========================================================================*/
-int QCamera3HardwareInterface::calcMaxJpegSize(uint8_t camera_id)
+size_t QCamera3HardwareInterface::calcMaxJpegSize(uint32_t camera_id)
 {
-    int32_t max_jpeg_size = 0;
-    int temp_width, temp_height;
+    size_t max_jpeg_size = 0;
+    size_t temp_width, temp_height;
     for (size_t i = 0; i < gCamCapability[camera_id]->picture_sizes_tbl_cnt; i++) {
-        temp_width = gCamCapability[camera_id]->picture_sizes_tbl[i].width;
-        temp_height = gCamCapability[camera_id]->picture_sizes_tbl[i].height;
+        temp_width = (size_t)gCamCapability[camera_id]->picture_sizes_tbl[i].width;
+        temp_height = (size_t)gCamCapability[camera_id]->picture_sizes_tbl[i].height;
         if (temp_width * temp_height > max_jpeg_size ) {
             max_jpeg_size = temp_width * temp_height;
         }
@@ -2110,7 +2111,7 @@ cam_dimension_t QCamera3HardwareInterface::calcMaxJpegDim()
  *              0  -- success
  *              non-zero failure code
  *==========================================================================*/
-int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
+int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
 {
     int rc = 0;
     CameraMetadata staticInfo;
@@ -2254,7 +2255,8 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                  gCamCapability[cameraId]->fps_ranges_tbl_cnt,
                  available_fps_ranges);
     staticInfo.update(ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,
-            available_fps_ranges, (gCamCapability[cameraId]->fps_ranges_tbl_cnt*2) );
+            available_fps_ranges,
+            gCamCapability[cameraId]->fps_ranges_tbl_cnt * 2);
 
     camera_metadata_rational exposureCompensationStep = {
             gCamCapability[cameraId]->exp_compensation_step.numerator,
@@ -2325,14 +2327,14 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_scene_modes[CAM_SCENE_MODE_MAX];
     uint8_t supported_indexes[CAM_SCENE_MODE_MAX];
-    int32_t supported_scene_modes_cnt = 0;
+    size_t supported_scene_modes_cnt = 0;
     for (size_t i = 0; i < gCamCapability[cameraId]->supported_scene_modes_cnt; i++) {
         int val = lookupFwkName(SCENE_MODES_MAP,
                                 sizeof(SCENE_MODES_MAP)/sizeof(SCENE_MODES_MAP[0]),
                                 gCamCapability[cameraId]->supported_scene_modes[i]);
         if (val != NAME_NOT_FOUND) {
             avail_scene_modes[supported_scene_modes_cnt] = (uint8_t)val;
-            supported_indexes[supported_scene_modes_cnt] = i;
+            supported_indexes[supported_scene_modes_cnt] = (uint8_t)i;
             supported_scene_modes_cnt++;
         }
     }
@@ -2348,8 +2350,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                       supported_indexes,
                       cameraId);
     staticInfo.update(ANDROID_CONTROL_SCENE_MODE_OVERRIDES,
-                      scene_mode_overrides,
-                      supported_scene_modes_cnt*3);
+            scene_mode_overrides, supported_scene_modes_cnt * 3);
 
     uint8_t avail_antibanding_modes[CAM_ANTIBANDING_MODE_MAX];
     size = 0;
@@ -2461,7 +2462,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
  *
  *
  *==========================================================================*/
-void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, uint8_t size,
+void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, size_t size,
                                           int32_t* sizeTable)
 {
     int j = 0;
@@ -2480,7 +2481,7 @@ void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, uint8_t siz
  * PARAMETERS :
  *
  *==========================================================================*/
-void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, uint8_t size,
+void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, size_t size,
                                           int32_t* fpsRangesTable)
 {
     int j = 0;
@@ -2501,14 +2502,14 @@ void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, uint8_t 
  *
  *==========================================================================*/
 void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* overridesTable,
-                                                  uint8_t size, uint8_t* overridesList,
+                                                  size_t size, uint8_t* overridesList,
                                                   uint8_t* supported_indexes,
-                                                  int camera_id)
+                                                  uint32_t camera_id)
 {
     /*daemon will give a list of overrides for all scene modes.
       However we should send the fwk only the overrides for the scene modes
       supported by the framework*/
-    int j = 0, index = 0, supt = 0;
+    size_t j = 0, index = 0, supt = 0;
     uint8_t focus_override;
     for (int i = 0; i < size; i++) {
         supt = 0;
@@ -2525,9 +2526,11 @@ void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* ov
            }
         }
         if (supt) {
-           overridesList[j+2] = (uint8_t)lookupFwkName(FOCUS_MODES_MAP,
-                                              sizeof(FOCUS_MODES_MAP)/sizeof(FOCUS_MODES_MAP[0]),
-                                              focus_override);
+            val = lookupFwkName(FOCUS_MODES_MAP, METADATA_MAP_SIZE(FOCUS_MODES_MAP),
+                    focus_override);
+            if (NAME_NOT_FOUND != val) {
+                overridesList[j+2] = (uint8_t)val;
+            }
         } else {
            overridesList[j+2] = ANDROID_CONTROL_AF_MODE_OFF;
         }
@@ -2626,7 +2629,7 @@ int32_t QCamera3HardwareInterface::getSensorSensitivity(int32_t iso_mode)
  *==========================================================================*/
 int32_t QCamera3HardwareInterface::AddSetParmEntryToBatch(void *p_table,
                                                           cam_intf_parm_type_t paramType,
-                                                          uint32_t paramLength,
+                                                          size_t paramLength,
                                                           void *paramValue)
 {
     uint32_t j = 0;
@@ -2687,7 +2690,7 @@ int32_t QCamera3HardwareInterface::AddSetParmEntryToBatch(void *p_table,
  *              none-zero failure code
  *==========================================================================*/
 int8_t QCamera3HardwareInterface::lookupFwkName(const QCameraMap arr[],
-                                             int len, int hal_name)
+                                             size_t len, int hal_name)
 {
 
     for (int i = 0; i < len; i++) {
@@ -2717,14 +2720,14 @@ int8_t QCamera3HardwareInterface::lookupFwkName(const QCameraMap arr[],
  *              hal_name  -- success
  *              none-zero failure code
  *==========================================================================*/
-int8_t QCamera3HardwareInterface::lookupHalName(const QCameraMap arr[],
-                                             int len, int fwk_name)
+int QCamera3HardwareInterface::lookupHalName(const QCameraMap arr[],
+                                             size_t len, int fwk_name)
 {
     for (int i = 0; i < len; i++) {
        if (arr[i].fwk_name == fwk_name)
            return arr[i].hal_name;
     }
-    ALOGE("%s: Cannot find matching hal type", __func__);
+    ALOGE("%s: Cannot find matching hal type fwk_name=%d", __func__, fwk_name);
     return NAME_NOT_FOUND;
 }
 
@@ -2737,12 +2740,12 @@ int8_t QCamera3HardwareInterface::lookupHalName(const QCameraMap arr[],
  *   @cameraId  : camera Id
  *   @info      : camera info struct to be filled in with camera capabilities
  *
- * RETURN     : int32_t type of status
+ * RETURN     : int type of status
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCamera3HardwareInterface::getCamInfo(int cameraId,
-                                    struct camera_info *info)
+int QCamera3HardwareInterface::getCamInfo(uint32_t cameraId,
+        struct camera_info *info)
 {
     int rc = 0;
 
@@ -2777,7 +2780,7 @@ int QCamera3HardwareInterface::getCamInfo(int cameraId,
     }
 
 
-    info->orientation = gCamCapability[cameraId]->sensor_mount_angle;
+    info->orientation = (int)gCamCapability[cameraId]->sensor_mount_angle;
     info->device_version = CAMERA_DEVICE_API_VERSION_3_0;
     info->static_camera_characteristics = gStaticMetadata[cameraId];
 
@@ -3035,10 +3038,8 @@ int QCamera3HardwareInterface::translateMetadataToParameters
     }
 
     if (frame_settings.exists(ANDROID_CONTROL_AWB_MODE)) {
-        uint8_t fwk_whiteLevel =
-            frame_settings.find(ANDROID_CONTROL_AWB_MODE).data.u8[0];
-        uint8_t whiteLevel = lookupHalName(WHITE_BALANCE_MODES_MAP,
-                sizeof(WHITE_BALANCE_MODES_MAP),
+        uint8_t fwk_whiteLevel = frame_settings.find(ANDROID_CONTROL_AWB_MODE).data.u8[0];
+        int val = lookupHalName(WHITE_BALANCE_MODES_MAP, METADATA_MAP_SIZE(WHITE_BALANCE_MODES_MAP),
                 fwk_whiteLevel);
         rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_WHITE_BALANCE,
                 sizeof(whiteLevel), &whiteLevel);
@@ -3087,9 +3088,9 @@ int QCamera3HardwareInterface::translateMetadataToParameters
     }
     if (frame_settings.exists(ANDROID_CONTROL_AE_TARGET_FPS_RANGE)) {
         cam_fps_range_t fps_range;
-        fps_range.min_fps =
+        fps_range.min_fps = (float)
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[0];
-        fps_range.max_fps =
+        fps_range.max_fps = (float)
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[1];
         rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_FPS_RANGE,
                 sizeof(fps_range), &fps_range);
@@ -3103,10 +3104,8 @@ int QCamera3HardwareInterface::translateMetadataToParameters
     }
 
     if (frame_settings.exists(ANDROID_CONTROL_EFFECT_MODE)) {
-        uint8_t fwk_effectMode =
-            frame_settings.find(ANDROID_CONTROL_EFFECT_MODE).data.u8[0];
-        uint8_t effectMode = lookupHalName(EFFECT_MODES_MAP,
-                sizeof(EFFECT_MODES_MAP),
+        uint8_t fwk_effectMode = frame_settings.find(ANDROID_CONTROL_EFFECT_MODE).data.u8[0];
+        int val = lookupHalName(EFFECT_MODES_MAP, METADATA_MAP_SIZE(EFFECT_MODES_MAP),
                 fwk_effectMode);
         rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_EFFECT,
                 sizeof(effectMode), &effectMode);
@@ -3176,12 +3175,9 @@ int QCamera3HardwareInterface::translateMetadataToParameters
             }
         }
         if (respectFlashMode) {
-            uint8_t flashMode =
-                frame_settings.find(ANDROID_FLASH_MODE).data.u8[0];
-            flashMode = (int32_t)lookupHalName(FLASH_MODES_MAP,
-                                          sizeof(FLASH_MODES_MAP),
-                                          flashMode);
-            CDBG_HIGH("%s: flash mode after mapping %d", __func__, flashMode);
+            int val = lookupHalName(FLASH_MODES_MAP, METADATA_MAP_SIZE(FLASH_MODES_MAP),
+                    (int)frame_settings.find(ANDROID_FLASH_MODE).data.u8[0]);
+            CDBG_HIGH("%s: flash mode after mapping %d", __func__, val);
             // To check: CAM_INTF_META_FLASH_MODE usage
             rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
                           sizeof(flashMode), &flashMode);
@@ -3292,6 +3288,7 @@ int QCamera3HardwareInterface::translateMetadataToParameters
         int32_t sensorSensitivity =
             frame_settings.find(ANDROID_SENSOR_SENSITIVITY).data.i32[0];
         rc = AddSetParmEntryToBatch(mParameters,
+
                 CAM_INTF_META_SENSOR_SENSITIVITY,
                 sizeof(sensorSensitivity), &sensorSensitivity);
     }
@@ -3417,6 +3414,11 @@ int QCamera3HardwareInterface::getJpegSettings
                 free(mJpegSettings->gps_coordinates[i]);
                 mJpegSettings->gps_coordinates[i] = NULL;
             }
+            rc = AddSetParmEntryToBatch(hal_metadata, CAM_INTF_META_TEST_PATTERN_DATA,
+                    sizeof(testPatternData), &testPatternData);
+        } else {
+            ALOGE("%s: Invalid framework sensor test pattern mode %d", __func__,
+                    fwk_testPatternMode);
         }
         free(mJpegSettings);
         mJpegSettings = NULL;

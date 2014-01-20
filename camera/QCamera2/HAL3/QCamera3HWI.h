@@ -70,7 +70,7 @@ namespace qcamera {
 /* Time related macros */
 typedef int64_t nsecs_t;
 #define NSEC_PER_SEC 1000000000LL
-#define NSEC_PER_USEC 1000
+#define NSEC_PER_USEC 1000LL
 #define NSEC_PER_33MSEC 33000000LL
 
 extern volatile uint32_t gCamHal3LogLevel;
@@ -100,20 +100,20 @@ public:
     static int flush(const struct camera3_device *);
     static int close_camera_device(struct hw_device_t* device);
 public:
-    QCamera3HardwareInterface(int cameraId);
+    QCamera3HardwareInterface(uint32_t cameraId);
     virtual ~QCamera3HardwareInterface();
     int openCamera(struct hw_device_t **hw_device);
     int getMetadata(int type);
     camera_metadata_t* translateCapabilityToMetadata(int type);
 
-    static int getCamInfo(int cameraId, struct camera_info *info);
-    static int initCapabilities(int cameraId);
-    static int initStaticMetadata(int cameraId);
-    static void makeTable(cam_dimension_t* dimTable, uint8_t size, int32_t* sizeTable);
-    static void makeFPSTable(cam_fps_range_t* fpsTable, uint8_t size,
+    static int getCamInfo(uint32_t cameraId, struct camera_info *info);
+    static int initCapabilities(uint32_t cameraId);
+    static int initStaticMetadata(uint32_t cameraId);
+    static void makeTable(cam_dimension_t* dimTable, size_t size, int32_t* sizeTable);
+    static void makeFPSTable(cam_fps_range_t* fpsTable, size_t size,
                                           int32_t* fpsRangesTable);
-    static void makeOverridesList(cam_scene_mode_overrides_t* overridesTable, uint8_t size,
-                                   uint8_t* overridesList, uint8_t* supported_indexes, int camera_id);
+    static void makeOverridesList(cam_scene_mode_overrides_t* overridesTable, size_t size,
+                                   uint8_t* overridesList, uint8_t* supported_indexes, uint32_t camera_id);
     static void convertToRegions(cam_rect_t rect, int32_t* region, int weight);
     static void convertFromRegions(cam_area_t* roi, const camera_metadata_t *settings,
                                    uint32_t tag);
@@ -153,8 +153,8 @@ public:
                 camera3_stream_buffer_t *buffer, uint32_t frame_number);
 
     typedef struct {
-        uint8_t fwk_name;
-        uint8_t hal_name;
+        int fwk_name;
+        int hal_name;
     } QCameraMap;
 
 private:
@@ -162,29 +162,26 @@ private:
     int openCamera();
     int closeCamera();
     int AddSetParmEntryToBatch(void *p_table,
-                               cam_intf_parm_type_t paramType,
-                               uint32_t paramLength,
-                               void *paramValue);
-    static int8_t lookupHalName(const QCameraMap arr[],
-                      int len, int fwk_name);
-    static int8_t lookupFwkName(const QCameraMap arr[],
-                      int len, int hal_name);
-    static int calcMaxJpegSize(uint8_t camera_id);
+            cam_intf_parm_type_t paramType, size_t paramLength, void *paramValue);
+    static int lookupHalName(const QCameraMap arr[],
+                      size_t len, int fwk_name);
+    static int lookupFwkName(const QCameraMap arr[],
+                      size_t len, int hal_name);
+    static size_t calcMaxJpegSize(uint32_t camera_id);
 
     int validateCaptureRequest(camera3_capture_request_t *request);
-
     static void getLogLevel();
 public:
     cam_dimension_t calcMaxJpegDim();
     bool needOnlineRotation();
     void getThumbnailSize(cam_dimension_t &dim);
-    int getJpegQuality();
+    uint32_t getJpegQuality();
     QCamera3Exif *getExifData();
     int32_t m_max_pic_width;
     int32_t m_max_pic_height;
 private:
     camera3_device_t   mCameraDevice;
-    uint8_t            mCameraId;
+    uint32_t           mCameraId;
     mm_camera_vtbl_t  *mCameraHandle;
     bool               mCameraOpened;
     bool               mCameraInitialized;

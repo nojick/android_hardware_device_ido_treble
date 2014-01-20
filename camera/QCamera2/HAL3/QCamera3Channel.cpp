@@ -125,7 +125,7 @@ QCamera3Channel::~QCamera3Channel()
     if (m_bIsActive)
         stop();
 
-    for (int i = 0; i < m_numStreams; i++) {
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         if (mStreams[i] != NULL) {
             delete mStreams[i];
             mStreams[i] = 0;
@@ -173,12 +173,11 @@ int32_t QCamera3Channel::init(mm_camera_channel_attr_t *attr,
  * DESCRIPTION: add a stream into channel
  *
  * PARAMETERS :
- *   @allocator      : stream related buffer allocator
- *   @streamInfoBuf  : ptr to buf that constains stream info
- *   @minStreamBufNum: number of stream buffers needed
- *   @paddingInfo    : padding information
- *   @stream_cb      : stream data notify callback
- *   @userdata       : user data ptr
+ *   @streamType     : stream type
+ *   @streamFormat   : stream format
+ *   @streamDim      : stream dimension
+ *   @minStreamBufNum : minimal buffer count for particular stream type
+ *   @postprocess_mask : post-proccess feature mask
  *
  * RETURN     : int32_t type of status
  *              NO_ERROR  -- success
@@ -241,7 +240,7 @@ int32_t QCamera3Channel::start()
         ALOGE("%s: bundle not supported", __func__);
     }
 
-    for (int i = 0; i < m_numStreams; i++) {
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         if (mStreams[i] != NULL) {
             mStreams[i]->start();
         }
@@ -249,7 +248,7 @@ int32_t QCamera3Channel::start()
     rc = m_camOps->start_channel(m_camHandle, m_handle);
 
     if (rc != NO_ERROR) {
-        for (int i = 0; i < m_numStreams; i++) {
+        for (uint32_t i = 0; i < m_numStreams; i++) {
             if (mStreams[i] != NULL) {
                 mStreams[i]->stop();
             }
@@ -280,7 +279,7 @@ int32_t QCamera3Channel::stop()
         return rc;
     }
 
-    for (int i = 0; i < m_numStreams; i++) {
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         if (mStreams[i] != NULL) {
             mStreams[i]->stop();
         }
@@ -309,7 +308,7 @@ int32_t QCamera3Channel::bufDone(mm_camera_super_buf_t *recvd_frame)
     int32_t rc = NO_ERROR;
     for (int i = 0; i < recvd_frame->num_bufs; i++) {
          if (recvd_frame->bufs[i] != NULL) {
-             for (int j = 0; j < m_numStreams; j++) {
+             for (uint32_t j = 0; j < m_numStreams; j++) {
                  if (mStreams[j] != NULL &&
                      mStreams[j]->getMyHandle() == recvd_frame->bufs[i]->stream_id) {
                      rc = mStreams[j]->bufDone(recvd_frame->bufs[i]->buf_idx);
@@ -334,8 +333,8 @@ int32_t QCamera3Channel::bufDone(mm_camera_super_buf_t *recvd_frame)
 uint32_t QCamera3Channel::getStreamTypeMask()
 {
     uint32_t mask = 0;
-    for (int i = 0; i < m_numStreams; i++) {
-       mask |= (0x1 << mStreams[i]->getMyType());
+    for (uint32_t i = 0; i < m_numStreams; i++) {
+       mask |= (1U << mStreams[i]->getMyType());
     }
     return mask;
 }
@@ -376,7 +375,7 @@ mm_camera_buf_def_t* QCamera3RegularChannel::getInternalFormatBuffer(
  *==========================================================================*/
 QCamera3Stream *QCamera3Channel::getStreamByHandle(uint32_t streamHandle)
 {
-    for (int i = 0; i < m_numStreams; i++) {
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         if (mStreams[i] != NULL && mStreams[i]->getMyHandle() == streamHandle) {
             return mStreams[i];
         }
@@ -394,7 +393,7 @@ QCamera3Stream *QCamera3Channel::getStreamByHandle(uint32_t streamHandle)
  *
  * RETURN     : stream object. NULL if not found
  *==========================================================================*/
-QCamera3Stream *QCamera3Channel::getStreamByIndex(uint8_t index)
+QCamera3Stream *QCamera3Channel::getStreamByIndex(uint32_t index)
 {
     if (index < m_numStreams) {
         return mStreams[index];
@@ -546,13 +545,13 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
         return DEAD_OBJECT;
     }
 
-    rc = mStreams[0]->bufDone(index);
+    rc = mStreams[0]->bufDone((uint32_t)index);
     if(rc != NO_ERROR) {
         ALOGE("%s: Failed to Q new buffer to stream",__func__);
         return rc;
     }
 
-    rc = mMemory->markFrameNumber(index, frameNumber);
+    rc = mMemory->markFrameNumber(uint32_t index, frameNumber);
     return rc;
 }
 
@@ -670,7 +669,11 @@ void QCamera3RegularChannel::streamCbRoutine(
     result.acquire_fence = -1;
     result.release_fence = -1;
 
-    mChannelCB(NULL, &result, resultFrameNumber, mUserData);
+    if (0 <= resultFrameNumber) {
+        mChannelCB(NULL, &result, (uint32_t)resultFrameNumber, mUserData);
+    } else {
+        ALOGE("%s: Bad brame number", __func__);
+    }
     free(super_frame);
     return;
 }
@@ -702,7 +705,7 @@ void QCamera3RegularChannel::putStreamBufs()
     mMemory = NULL;
 }
 
-int QCamera3RegularChannel::kMaxBuffers = 4;
+uint32_t QCamera3RegularChannel::kMaxBuffers = 4;
 
 QCamera3MetadataChannel::QCamera3MetadataChannel(uint32_t cam_handle,
                     mm_camera_ops_t *cam_ops,
@@ -743,7 +746,7 @@ int32_t QCamera3MetadataChannel::initialize()
         return rc;
     }
 
-    streamDim.width = sizeof(metadata_buffer_t),
+    streamDim.width = (int32_t)sizeof(metadata_buffer_t),
     streamDim.height = 1;
     rc = QCamera3Channel::addStream(CAM_STREAM_TYPE_METADATA, CAM_FORMAT_MAX,
         streamDim, MIN_STREAMING_BUFFER_NUM);
@@ -997,7 +1000,6 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
     camera3_stream_buffer_t result;
     camera3_jpeg_blob_t jpegHeader;
     char* jpeg_eof = 0;
-    int maxJpegSize;
     QCamera3PicChannel *obj = (QCamera3PicChannel *)userdata;
     if (obj) {
         //Construct payload for process_capture_result. Call mChannelCb
@@ -1013,10 +1015,11 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
         //Append at the end of jpeg image of buf_filled_len size
 
         jpegHeader.jpeg_blob_id = CAMERA3_JPEG_BLOB_ID;
-        jpegHeader.jpeg_size = p_output->buf_filled_len;
+        jpegHeader.jpeg_size = (uint32_t)p_output->buf_filled_len;
 
 
         char* jpeg_buf = (char *)p_output->buf_vaddr;
+        ssize_t maxJpegSize = -1;
 
         if(obj->mJpegSettings->max_jpeg_size <= 0 ||
                 obj->mJpegSettings->max_jpeg_size > obj->mMemory->getSize(obj->mCurrentBufIndex)){
@@ -1042,7 +1045,7 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
         result.release_fence = -1;
 
         CDBG("%s: Issue Callback", __func__);
-        obj->mChannelCB(NULL, &result, resultFrameNumber, obj->mUserData);
+        obj->mChannelCB(NULL, &result, (uint32_t)resultFrameNumber, obj->mUserData);
 
         // release internal data for jpeg job
         if (job != NULL) {
@@ -1069,7 +1072,7 @@ QCamera3PicChannel::QCamera3PicChannel(uint32_t cam_handle,
                         mNumBufs(0),
                         mCamera3Buffers(NULL),
                         mJpegSettings(NULL),
-                        mCurrentBufIndex(-1),
+                        mCurrentBufIndex(0U),
                         mMemory(NULL),
                         mYuvMemory(NULL)
 {
@@ -1134,7 +1137,6 @@ int32_t QCamera3PicChannel::request(buffer_handle_t *buffer,
     //FIX ME: Return buffer back in case of failures below.
 
     int32_t rc = NO_ERROR;
-    int index;
     mJpegSettings = jpegSettings;
     // Picture stream has already been started before any request comes in
     if (!m_bIsActive) {
@@ -1164,23 +1166,23 @@ int32_t QCamera3PicChannel::request(buffer_handle_t *buffer,
         }
     }
 
-    index = mMemory->getMatchBufIndex((void*)buffer);
+    int index = mMemory->getMatchBufIndex((void*)buffer);
     if(index < 0) {
         ALOGE("%s: Could not find object among registered buffers",__func__);
         return DEAD_OBJECT;
     }
-    rc = mMemory->markFrameNumber(index, frameNumber);
+    rc = mMemory->markFrameNumber((uint32_t)index, frameNumber);
 
     //Start the postprocessor for jpeg encoding. Pass mMemory as destination buffer
-    mCurrentBufIndex = index;
+    mCurrentBufIndex = (uint32_t)index;
 
     if(pInputBuffer) {
-        m_postprocessor.start(mMemory, index, pInputChannel);
+        m_postprocessor.start(mMemory, (uint32_t)index, pInputChannel);
         CDBG_HIGH("%s: Post-process started", __func__);
         CDBG_HIGH("%s: Issue call to reprocess", __func__);
         m_postprocessor.processAuxiliaryData(pInputBuffer,pInputChannel);
     } else {
-        m_postprocessor.start(mMemory, index, this);
+        m_postprocessor.start(mMemory, (uint32_t)index, this);
     }
     return rc;
 }
@@ -1440,12 +1442,16 @@ void QCamera3PicChannel::queueMetadata(mm_camera_super_buf_t *metadata_buf)
  *==========================================================================*/
 int32_t getRational(rat_t *rat, int num, int denom)
 {
+    if ((0 > num) || (0 > denom)) {
+        ALOGE("%s: Negative values", __func__);
+        return BAD_VALUE;
+    }
     if (NULL == rat) {
         ALOGE("%s: NULL rat input", __func__);
         return BAD_VALUE;
     }
-    rat->num = num;
-    rat->denom = denom;
+    rat->num = (uint32_t)num;
+    rat->denom = (uint32_t)denom;
     return NO_ERROR;
 }
 
@@ -1468,12 +1474,12 @@ int parseGPSCoordinate(const char *coord_str, rat_t* coord)
         ALOGE("%s: error, invalid argument coord == NULL", __func__);
         return BAD_VALUE;
     }
-    float degF = atof(coord_str);
+    double degF = atof(coord_str);
     if (degF < 0) {
         degF = -degF;
     }
-    float minF = (degF - (int) degF) * 60;
-    float secF = (minF - (int) minF) * 60;
+    double minF = (degF - (int) degF) * 60;
+    double secF = (minF - (int) minF) * 60;
 
     getRational(&coord[0], (int)degF, 1);
     getRational(&coord[1], (int)minF, 1);
@@ -1496,7 +1502,6 @@ int parseGPSCoordinate(const char *coord_str, rat_t* coord)
  *==========================================================================*/
 int32_t getExifDateTime(char *dateTime, uint32_t &count)
 {
-    //get time and date from system
     time_t rawtime;
     struct tm * timeinfo;
     time(&rawtime);
@@ -1551,7 +1556,7 @@ int32_t getExifGpsProcessingMethod(char *gpsProcessingMethod,
         memcpy(gpsProcessingMethod, ExifAsciiPrefix, EXIF_ASCII_PREFIX_SIZE);
         count = EXIF_ASCII_PREFIX_SIZE;
         strncpy(gpsProcessingMethod + EXIF_ASCII_PREFIX_SIZE, value, strlen(value));
-        count += strlen(value);
+        count += (uint32_t)strlen(value);
         gpsProcessingMethod[count++] = '\0'; // increase 1 for the last NULL char
         return NO_ERROR;
     } else {
@@ -1817,10 +1822,8 @@ QCamera3Exif *QCamera3PicChannel::getExifData()
         rat_t gpsTimeStamp[3];
         rc = getExifGpsDateTimeStamp(gpsDateStamp, 20, gpsTimeStamp, *(mJpegSettings->gps_timestamp));
         if(rc == NO_ERROR) {
-            exif->addEntry(EXIFTAGID_GPS_DATESTAMP,
-                           EXIF_ASCII,
-                           strlen(gpsDateStamp) + 1,
-                           (void *)gpsDateStamp);
+            exif->addEntry(EXIFTAGID_GPS_DATESTAMP, EXIF_ASCII,
+                    (uint32_t)(strlen(gpsDateStamp) + 1), (void *)gpsDateStamp);
 
             exif->addEntry(EXIFTAGID_GPS_TIMESTAMP,
                            EXIF_RATIONAL,
@@ -1845,19 +1848,15 @@ QCamera3Exif *QCamera3PicChannel::getExifData()
 
     char value[PROPERTY_VALUE_MAX];
     if (property_get("ro.product.manufacturer", value, "QCOM-AA") > 0) {
-        exif->addEntry(EXIFTAGID_MAKE,
-                       EXIF_ASCII,
-                       strlen(value) + 1,
-                       (void *)value);
+        exif->addEntry(EXIFTAGID_MAKE, EXIF_ASCII,
+                (uint32_t)(strlen(value) + 1), (void *)value);
     } else {
         ALOGE("%s: getExifMaker failed", __func__);
     }
 
     if (property_get("ro.product.model", value, "QCAM-AA") > 0) {
-        exif->addEntry(EXIFTAGID_MODEL,
-                       EXIF_ASCII,
-                       strlen(value) + 1,
-                       (void *)value);
+        exif->addEntry(EXIFTAGID_MODEL, EXIF_ASCII,
+                (uint32_t)(strlen(value) + 1), (void *)value);
     } else {
         ALOGE("%s: getExifModel failed", __func__);
     }
@@ -1865,7 +1864,7 @@ QCamera3Exif *QCamera3PicChannel::getExifData()
     return exif;
 }
 
-int QCamera3PicChannel::kMaxBuffers = 1;
+uint32_t QCamera3PicChannel::kMaxBuffers = 1;
 
 /*===========================================================================
  * FUNCTION   : QCamera3ReprocessChannel
@@ -2085,7 +2084,7 @@ QCamera3Stream * QCamera3ReprocessChannel::getStreamBySourceHandle(uint32_t srcH
 {
     QCamera3Stream *pStream = NULL;
 
-    for (int i = 0; i < m_numStreams; i++) {
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         if (mSrcStreamHandles[i] == srcHandle) {
             pStream = mStreams[i];
             break;
@@ -2171,15 +2170,14 @@ int32_t QCamera3ReprocessChannel::doReprocess(mm_camera_super_buf_t *frame,
  *   @buf_lenght : length of the input buffer
  *   @ret_val    : result of reprocess.
  *                 Example: Could be faceID in case of register face image.
+ *   @meta_frame : metadata frame.
  *
  * RETURN     : int32_t type of status
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int32_t QCamera3ReprocessChannel::doReprocess(int buf_fd,
-                                              uint32_t buf_length,
-                                              int32_t &ret_val,
-                                              mm_camera_super_buf_t *meta_frame)
+int32_t QCamera3ReprocessChannel::doReprocess(int buf_fd, size_t buf_length,
+        int32_t &ret_val, mm_camera_super_buf_t *meta_frame)
 {
     int32_t rc = 0;
     if (m_numStreams < 1) {
@@ -2191,8 +2189,8 @@ int32_t QCamera3ReprocessChannel::doReprocess(int buf_fd,
         return -1;
     }
 
-    uint32_t buf_idx = 0;
-    for (int i = 0; i < m_numStreams; i++) {
+    uint8_t buf_idx = 0;
+    for (uint32_t i = 0; i < m_numStreams; i++) {
         rc = mStreams[i]->mapBuf(CAM_MAPPING_BUF_TYPE_OFFLINE_INPUT_BUF,
                                  buf_idx, -1,
                                  buf_fd, buf_length);

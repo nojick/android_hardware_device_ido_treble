@@ -37,7 +37,8 @@
 #define LOWER(a)               ((a) & 0xFFFF)
 #define UPPER(a)               (((a)>>16) & 0xFFFF)
 #define CHANGE_ENDIAN_16(a)  ((0x00FF & ((a)>>8)) | (0xFF00 & ((a)<<8)))
-#define ROUND(a)((a >= 0) ? (long)(a + 0.5) : (long)(a - 0.5))
+#define ROUND(a) \
+        ((a >= 0) ? (uint32_t)(a + 0.5) : (uint32_t)(a - 0.5))
 
 
 /** addExifEntry:
@@ -62,7 +63,7 @@ int32_t addExifEntry(QOMX_EXIF_INFO *p_exif_info, exif_tag_id_t tagid,
   exif_tag_type_t type, uint32_t count, void *data)
 {
     int32_t rc = 0;
-    int32_t numOfEntries = p_exif_info->numOfEntries;
+    uint32_t numOfEntries = (uint32_t)p_exif_info->numOfEntries;
     QEXIF_INFO_DATA *p_info_data = p_exif_info->exif_data;
     if(numOfEntries >= MAX_EXIF_TABLE_ENTRIES) {
         ALOGE("%s: Number of entries exceeded limit", __func__);
@@ -297,7 +298,6 @@ int process_sensor_data(cam_sensor_params_t *p_sensor_params,
 {
   int rc = 0;
   rat_t val_rat;
-  double av;
 
   if (NULL == p_sensor_params) {
     ALOGE("%s %d: Sensor params are null", __func__, __LINE__);
@@ -351,14 +351,15 @@ int process_3a_data(cam_ae_params_t *p_ae_params, QOMX_EXIF_INFO *exif_info)
     p_ae_params->exp_time, p_ae_params->iso_value);
 
   /*Exposure time*/
-  if (p_ae_params->exp_time == 0) {
+  if (0.0f >= p_ae_params->exp_time) {
       val_rat.num = 0;
       val_rat.denom = 0;
   } else {
       val_rat.num = 1;
       val_rat.denom = ROUND(1.0/p_ae_params->exp_time);
   }
-  CDBG_HIGH("%s: numer %d denom %d %d", __func__, val_rat.num, val_rat.denom, sizeof(val_rat)/(8));
+  CDBG_HIGH("%s: numer %d denom %d %zd", __func__, val_rat.num, val_rat.denom,
+      sizeof(val_rat) / (8));
 
   rc = addExifEntry(exif_info, EXIFTAGID_EXPOSURE_TIME, EXIF_RATIONAL,
     (sizeof(val_rat)/(8)), &val_rat);
@@ -370,7 +371,7 @@ int process_3a_data(cam_ae_params_t *p_ae_params, QOMX_EXIF_INFO *exif_info)
   /* Shutter Speed*/
   if (p_ae_params->exp_time > 0) {
     shutter_speed_value = log10(1/p_ae_params->exp_time)/log10(2);
-    val_srat.num = shutter_speed_value * 1000;
+    val_srat.num = (int32_t)shutter_speed_value * 1000;
     val_srat.denom = 1000;
   } else {
     val_srat.num = 0;
@@ -384,7 +385,7 @@ int process_3a_data(cam_ae_params_t *p_ae_params, QOMX_EXIF_INFO *exif_info)
 
   /*ISO*/
   short val_short;
-  val_short = p_ae_params->iso_value;
+  val_short = (short)p_ae_params->iso_value;
   rc = addExifEntry(exif_info, EXIFTAGID_ISO_SPEED_RATING, EXIF_SHORT,
     sizeof(val_short)/2, &val_short);
   if (rc) {
