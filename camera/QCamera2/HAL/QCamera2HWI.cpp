@@ -6685,7 +6685,7 @@ bool QCamera2HardwareInterface::isRegularCapture()
  *==========================================================================*/
 cam_sensor_t QCamera2HardwareInterface::getSensorType()
 {
-    return gCamCapability[mCameraId]->sensor_type.sens_type;
+    return gCamCaps[mCameraId]->sensor_type.sens_type;
 }
 
 }; // namespace qcamera
