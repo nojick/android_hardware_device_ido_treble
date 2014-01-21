@@ -71,6 +71,8 @@ typedef enum {
 
 typedef struct {
   cam_ae_params_t ae_params;
+
+  cam_awb_params_t awb_params;
   cam_sensor_params_t sensor_params;
   cam_flash_mode_t ui_flash_mode;
   exif_flash_func_pre_t flash_presence;
