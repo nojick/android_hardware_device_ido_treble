@@ -661,7 +661,7 @@ public:
     inline uint32_t TPBodyMaskWidth() {
         return m_pCapability->true_portrait_settings_need.body_mask_width;};
     bool isfssrEnabled() {return m_bFssrOn;};
-    inline bool isOptiZoomEnabled() {return m_bOptiZoomOn;};
+    bool isOptiZoomEnabled();
     int32_t commitAFBracket(cam_af_bracketing_t afBracket);
     int32_t commitMTFBracket(cam_af_bracketing_t mtfBracket);
     int32_t commitFlashBracket(cam_flash_bracketing_t flashBracket);
