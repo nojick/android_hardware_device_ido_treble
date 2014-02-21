@@ -655,7 +655,8 @@ QCameraParameters::QCameraParameters()
       m_bChromaFlashOn(false),
       m_bOptiZoomOn(false),
       m_bHfrMode(false),
-      m_bSensorHDREnabled(false)
+      m_bSensorHDREnabled(false),
+      m_bDisplayFrame(true)
 {
     char value[PROPERTY_VALUE_MAX];
     // TODO: may move to parameter instead of sysprop
