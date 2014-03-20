@@ -686,6 +686,8 @@ public:
     uint8_t m_currNumBufMTF;
     bool isDisplayFrameNeeded() { return m_bDisplayFrame; };
     int32_t setDisplayFrame(bool enabled) {m_bDisplayFrame=enabled; return 0;};
+    bool isAdvCamFeaturesEnabled() {return isUbiFocusEnabled() ||
+        isChromaFlashEnabled() || isOptiZoomEnabled() || isHDREnabled();}
 
     int32_t setIntEvent(cam_int_evt_params_t params);
 
