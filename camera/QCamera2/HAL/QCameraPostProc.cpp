@@ -1287,7 +1287,6 @@ mm_jpeg_format_t QCameraPostProcessor::getJpegImgTypeFromImgFmt(cam_format_t img
  * PARAMETERS :
  *   @main    : ptr to main stream if present
  *   @thumb   : ptr to thumbnail stream if present
- *   @reproc  : ptr to reprocess stream if present
  *   @main_image : ptr to main image if present
  *   @thumb_image: ptr to thumbnail image if present
  *   @frame   : bundled super buffer
@@ -1299,7 +1298,6 @@ mm_jpeg_format_t QCameraPostProcessor::getJpegImgTypeFromImgFmt(cam_format_t img
  *==========================================================================*/
 int32_t QCameraPostProcessor::queryStreams(QCameraStream **main,
         QCameraStream **thumb,
-        QCameraStream **reproc,
         mm_camera_buf_def_t **main_image,
         mm_camera_buf_def_t **thumb_image,
         mm_camera_super_buf_t *frame,
@@ -1323,7 +1321,7 @@ int32_t QCameraPostProcessor::queryStreams(QCameraStream **main,
         return BAD_VALUE;
     }
 
-    *main = *thumb = *reproc = NULL;
+    *main = *thumb = NULL;
     *main_image = *thumb_image = NULL;
     // find snapshot frame and thumnail frame
     for (int i = 0; i < frame->num_bufs; i++) {
@@ -1340,9 +1338,6 @@ int32_t QCameraPostProcessor::queryStreams(QCameraStream **main,
                        pStream->isOrignalTypeOf(CAM_STREAM_TYPE_POSTVIEW)) {
                 *thumb = pStream;
                 *thumb_image = frame->bufs[i];
-            }
-            if (pStream->isTypeOf(CAM_STREAM_TYPE_OFFLINE_PROC) ) {
-                *reproc = pStream;
             }
         }
     }
@@ -1378,16 +1373,13 @@ int32_t QCameraPostProcessor::queryStreams(QCameraStream **main,
 *
 * PARAMETERS :
 *   @frame : Main image super buffer
-*   @reproc_frame : Image supper buffer that got processed
 *
 * RETURN     : int32_t type of status
 *              NO_ERROR  -- success
 *              none-zero failure code
 *==========================================================================*/
-int32_t QCameraPostProcessor::syncStreamParams(mm_camera_super_buf_t *frame,
-        mm_camera_super_buf_t *reproc_frame)
+int32_t QCameraPostProcessor::syncStreamParams(mm_camera_super_buf_t *frame)
 {
-    QCameraStream *reproc_stream = NULL;
     QCameraStream *main_stream = NULL;
     QCameraStream *thumb_stream = NULL;
     mm_camera_buf_def_t *main_frame = NULL;
@@ -1396,11 +1388,10 @@ int32_t QCameraPostProcessor::syncStreamParams(mm_camera_super_buf_t *frame,
 
     ret = queryStreams(&main_stream,
             &thumb_stream,
-            &reproc_stream,
             &main_frame,
             &thumb_frame,
             frame,
-            reproc_frame);
+            NULL);
     if (NO_ERROR != ret) {
         ALOGE("%s : Camera streams query from input frames failed %d",
                 __func__,
@@ -1422,16 +1413,6 @@ int32_t QCameraPostProcessor::syncStreamParams(mm_camera_super_buf_t *frame,
         ret = thumb_stream->syncRuntimeParams();
         if (NO_ERROR != ret) {
             ALOGE("%s : Syncing of thumb stream runtime parameters failed %d",
-                    __func__,
-                    ret);
-            return ret;
-        }
-    }
-
-    if (NULL != reproc_stream) {
-        ret = reproc_stream->syncRuntimeParams();
-        if (NO_ERROR != ret) {
-            ALOGE("%s : Syncing of reproc stream runtime parameters failed %d",
                     __func__,
                     ret);
             return ret;
@@ -1490,7 +1471,6 @@ int32_t QCameraPostProcessor::encodeData(qcamera_jpeg_data_t *jpeg_job_data,
 
     ret = queryStreams(&main_stream,
             &thumb_stream,
-            &reproc_stream,
             &main_frame,
             &thumb_frame,
             recvd_frame,
@@ -2115,7 +2095,7 @@ void *QCameraPostProcessor::dataProcessRoutine(void *data)
                     if (NULL != jpeg_job) {
                         // To avoid any race conditions,
                         // sync any stream specific parameters here.
-                        pme->syncStreamParams(jpeg_job->src_frame, NULL);
+                        pme->syncStreamParams(jpeg_job->src_frame);
 
                       // add into ongoing jpeg job Q
                       pme->m_ongoingJpegQ.enqueue((void *)jpeg_job);
