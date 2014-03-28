@@ -1376,7 +1376,9 @@ typedef struct {
 #define CAM_QCOM_FEATURE_UBIFOCUS       (1<<12)
 #define CAM_QCOM_FEATURE_CHROMA_FLASH   (1<<13)
 #define CAM_QCOM_FEATURE_OPTIZOOM       (1<<14)
-#define CAM_QCOM_FEATURE_SENSOR_HDR     (1<<15)
+#define CAM_QCOM_FEATURE_LLVD           (1<<15)
+#define CAM_QCOM_FEATURE_DIS20          (1<<16)
+#define CAM_QCOM_FEATURE_SENSOR_HDR     (1<<20)
 
 // Counter clock wise
 typedef enum {
