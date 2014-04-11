@@ -177,6 +177,8 @@ private:
         uint32_t frame_number);
     void unblockRequestIfNecessary();
     static void getLogLevel();
+    void cleanAndSortStreamInfo();
+
 public:
     cam_dimension_t calcMaxJpegDim();
     bool needOnlineRotation();
