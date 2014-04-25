@@ -157,7 +157,8 @@ camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
  *
  * RETURN     : none
  *==========================================================================*/
-QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId)
+QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
+                        const camera_module_callbacks_t *callbacks)
     : mCameraId(cameraId),
       mCameraHandle(NULL),
       mCameraOpened(false),
@@ -172,6 +173,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId)
       mJpegSettings(NULL),
       mIsZslMode(false),
       m_pPowerModule(NULL)
+      mCallbacks(callbacks)
 {
     getLogLevel();
     mCameraDevice.common.tag = HARDWARE_DEVICE_TAG;
