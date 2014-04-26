@@ -989,6 +989,8 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
             obj->m_postprocessor.releaseJpegJobData(job);
             free(job);
         }
+
+
         return;
         // }
     } else {
@@ -1014,7 +1016,7 @@ QCamera3PicChannel::QCamera3PicChannel(uint32_t cam_handle,
 {
     QCamera3HardwareInterface* hal_obj = (QCamera3HardwareInterface*)mUserData;
     m_max_pic_dim = hal_obj->calcMaxJpegDim();
-    int32_t rc = m_postprocessor.init(jpegEvtHandle, this);
+    int32_t rc = m_postprocessor.init(&mMemory, jpegEvtHandle, this);
     if (rc != 0) {
         ALOGE("Init Postprocessor failed");
     }
@@ -1112,12 +1114,12 @@ int32_t QCamera3PicChannel::request(buffer_handle_t *buffer,
     mCurrentBufIndex = (uint32_t)index;
 
     if(pInputBuffer) {
-        m_postprocessor.start(&mMemory, (uint32_t)index, pInputChannel);
+        m_postprocessor.start((uint32_t)index, pInputChannel);
         CDBG_HIGH("%s: Post-process started", __func__);
         CDBG_HIGH("%s: Issue call to reprocess", __func__);
         m_postprocessor.processAuxiliaryData(pInputBuffer,pInputChannel);
     } else {
-        m_postprocessor.start(&mMemory, (uint32_t)index, this);
+        m_postprocessor.start((uint32_t)index, this);
     }
     return rc;
 }
@@ -1253,7 +1255,6 @@ void QCamera3PicChannel::streamCbRoutine(mm_camera_super_buf_t *super_frame,
        return;
     }
     *frame = *super_frame;
-
     m_postprocessor.processData(frame);
     free(super_frame);
     return;
