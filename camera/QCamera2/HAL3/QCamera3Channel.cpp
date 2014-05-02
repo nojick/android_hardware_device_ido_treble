@@ -922,7 +922,7 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
                                               void *userdata)
 {
     ATRACE_CALL();
-    buffer_handle_t *resultBuffer;
+    buffer_handle_t *resultBuffer, *jpegBufferHandle;
     int32_t resultFrameNumber;
     int resultStatus = CAMERA3_BUFFER_STATUS_OK;
     camera3_stream_buffer_t result;
@@ -961,7 +961,18 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
                 obj->mJpegSettings->max_jpeg_size > obj->mMemory.getSize(obj->mCurrentBufIndex)){
             ALOGW("%s:Max Jpeg size :%d is out of valid range setting to size of buffer",
                     __func__, obj->mJpegSettings->max_jpeg_size);
-            maxJpegSize =  obj->mMemory.getSize(obj->mCurrentBufIndex);
+         // Gralloc buffer may have additional padding for 4K page size
+        // Follow size guidelines based on spec since framework relies
+        // on that to reach end of buffer and with it the header
+
+        //Handle same as resultBuffer, but for readablity
+        jpegBufferHandle =
+            (buffer_handle_t *)obj->mMemory.getBufferHandle(obj->mCurrentBufIndex);
+
+        maxJpegSize = ((private_handle_t*)(*jpegBufferHandle))->width;
+        if (maxJpegSize > obj->mMemory.getSize(obj->mCurrentBufIndex)) {
+            maxJpegSize = obj->mMemory.getSize(obj->mCurrentBufIndex);
+        }
         } else {
             maxJpegSize = obj->mJpegSettings->max_jpeg_size;
             ALOGI("%s: Setting max jpeg size to %ld",__func__, (long)maxJpegSize);
