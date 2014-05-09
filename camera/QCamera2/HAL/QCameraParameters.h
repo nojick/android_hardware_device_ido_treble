@@ -639,6 +639,9 @@ public:
         isChromaFlashEnabled() || isOptiZoomEnabled(); }
     bool isDisplayFrameNeeded() { return m_bDisplayFrame; };
     int32_t setDisplayFrame(bool enabled) {m_bDisplayFrame=enabled; return 0;};
+
+    int32_t setIntEvent(cam_int_evt_params_t params);
+
 private:
     int32_t setPreviewSize(const QCameraParameters& );
     int32_t setVideoSize(const QCameraParameters& );
