@@ -297,6 +297,11 @@ public:
 
     // Auto HDR supported
     static const char KEY_QC_AUTO_HDR_SUPPORTED[];
+    //Longshot
+    static const char KEY_QC_LONGSHOT_SUPPORTED[];
+
+    //ZSL+HDR
+    static const char KEY_QC_ZSL_HDR_SUPPORTED[];
 
     //Multi-touch Focus
     static const char KEY_QC_MULTI_TOUCH_FOCUS[];
