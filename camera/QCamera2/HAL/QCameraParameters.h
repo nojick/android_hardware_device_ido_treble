@@ -186,6 +186,7 @@ public:
     static const char KEY_QC_WB_MANUAL_CCT[];
     static const char KEY_QC_MIN_WB_CCT[];
     static const char KEY_QC_MAX_WB_CCT[];
+    static const char KEY_QC_LONG_SHOT[];
     static const char WHITE_BALANCE_MANUAL_CCT[];
     static const char FOCUS_MODE_MANUAL_POSITION[];
 
@@ -659,6 +660,7 @@ private:
     int32_t setTintlessValue(const QCameraParameters& params);
     int32_t setCDSMode(const QCameraParameters& params);
     int32_t setMobicat(const QCameraParameters& params);
+    int32_t setLongshotParam(const QCameraParameters& params);
 
     int32_t setAutoExposure(const char *autoExp);
     int32_t setPreviewFpsRange(int min_fps,int max_fps,
@@ -780,6 +782,7 @@ private:
     bool m_bRecordingHint;          // local copy of recording hint
     bool m_bRecordingHint_new;
     bool m_bHistogramEnabled;       // if histogram is enabled
+    bool m_bLongshotEnabled;       // if longshot is enabled
     int  m_nFaceProcMask;           // face process mask
     bool m_bFaceDetectionOn;        //  if face Detection turned on by user
     bool m_bDebugFps;               // if FPS need to be logged
