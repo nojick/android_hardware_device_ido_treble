@@ -848,6 +848,7 @@ typedef enum {
 
 typedef struct {
     cam_flash_mode_t flash_mode;
+    cam_sensor_t sens_type;
     float aperture_value;
 } cam_sensor_params_t;
 
