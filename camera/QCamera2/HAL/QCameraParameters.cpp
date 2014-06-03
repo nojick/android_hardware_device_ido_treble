@@ -2006,9 +2006,10 @@ int32_t QCameraParameters::setFocusMode(const QCameraParameters& params)
     //a scene is decided and set in backend. In HAL, it is taken care in setScenePreferences.
     bool isAutoSceneMode = FALSE;
     const char *scene_str = params.get(KEY_SCENE_MODE);
-    if(!strcmp(scene_str, SCENE_MODE_AUTO))
-        isAutoSceneMode = TRUE;
-
+    if (scene_str != NULL) {
+        if (!strcmp(scene_str, SCENE_MODE_AUTO))
+            isAutoSceneMode = TRUE;
+    }
     if (str != NULL) {
         if (prev_str == NULL ||
             (strcmp(str, prev_str) != 0 && isAutoSceneMode)){
