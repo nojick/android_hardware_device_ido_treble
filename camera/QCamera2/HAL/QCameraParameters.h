@@ -287,6 +287,10 @@ public:
     static const char KEY_QC_OPTI_ZOOM[];
     static const char KEY_QC_SUPPORTED_OPTI_ZOOM_MODES[];
 
+    //True Portrait
+    static const char KEY_QC_TRUE_PORTRAIT[];
+    static const char KEY_QC_SUPPORTED_TRUE_PORTRAIT_MODES[];
+
     // Auto HDR supported
     static const char KEY_QC_AUTO_HDR_SUPPORTED[];
 
@@ -462,6 +466,10 @@ public:
     // Values for HDR mode settings.
     static const char HDR_MODE_SENSOR[];
     static const char HDR_MODE_MULTI_FRAME[];
+
+    // Values for True Portrait settings.
+    static const char TRUE_PORTRAIT_OFF[];
+    static const char TRUE_PORTRAIT_ON[];
 
     // Values for HFR settings.
     static const char VIDEO_HFR_OFF[];
@@ -703,6 +711,7 @@ private:
     int32_t setChromaFlash(const QCameraParameters& );
     int32_t setOptiZoom(const QCameraParameters& );
     int32_t setHDRMode(const QCameraParameters& );
+    int32_t setTruePortrait(const QCameraParameters& );
     int32_t setRedeyeReduction(const QCameraParameters& );
     int32_t setGpsLocation(const QCameraParameters& );
     int32_t setRecordingHint(const QCameraParameters& );
@@ -762,6 +771,7 @@ private:
     int32_t setChromaFlash(const char *chromaFlashStr);
     int32_t setOptiZoom(const char *optiZoomStr);
     int32_t setHDRMode(const char *optiZoomStr);
+    int32_t setTruePortrait(const char *truePortraitStr);
     int32_t setRedeyeReduction(const char *redeyeStr);
     int32_t setWaveletDenoise(const char *wnrStr);
     int32_t setFaceRecognition(const char *faceRecog, uint32_t maxFaces);
@@ -825,6 +835,7 @@ private:
     static const QCameraMap<int> AF_BRACKETING_MODES_MAP[];
     static const QCameraMap<int> CHROMA_FLASH_MODES_MAP[];
     static const QCameraMap<int> OPTI_ZOOM_MODES_MAP[];
+    static const QCameraMap TRUE_PORTRAIT_MODES_MAP[];
     static const QCameraMap<cam_cds_mode_type_t> CDS_MODES_MAP[];
     static const QCameraMap<int> HDR_MODES_MAP[];
     static const QCameraMap<int> VIDEO_ROTATION_MODES_MAP[];
