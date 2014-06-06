@@ -1527,13 +1527,18 @@ int32_t getExifDateTime(char *dateTime, uint32_t &count)
     timeinfo = localtime (&rawtime);
     //Write datetime according to EXIF Spec
     //"YYYY:MM:DD HH:MM:SS" (20 chars including \0)
-    snprintf(dateTime, 20, "%04d:%02d:%02d %02d:%02d:%02d",
-             timeinfo->tm_year + 1900, timeinfo->tm_mon + 1,
-             timeinfo->tm_mday, timeinfo->tm_hour,
-             timeinfo->tm_min, timeinfo->tm_sec);
-    count = 20;
+    if (timeinfo != NULL) {
+        snprintf(dateTime, 20, "%04d:%02d:%02d %02d:%02d:%02d",
+                 timeinfo->tm_year + 1900, timeinfo->tm_mon + 1,
+                 timeinfo->tm_mday, timeinfo->tm_hour,
+                 timeinfo->tm_min, timeinfo->tm_sec);
+        count = 20;
 
-    return NO_ERROR;
+        return NO_ERROR;
+    } else {
+        ALOGE("%s: Could not get the local time", __func__);
+        return BAD_VALUE;
+    }
 }
 
 /*===========================================================================
@@ -1694,14 +1699,17 @@ int32_t getExifGpsDateTimeStamp(char *gpsDateStamp,
     snprintf(str, sizeof(str), "%lld", value);
         time_t unixTime = (time_t)atol(str);
         struct tm *UTCTimestamp = gmtime(&unixTime);
+        if (UTCTimestamp != NULL) {
+            strftime(gpsDateStamp, bufLen, "%Y:%m:%d", UTCTimestamp);
 
-        strftime(gpsDateStamp, bufLen, "%Y:%m:%d", UTCTimestamp);
-
-        getRational(&gpsTimeStamp[0], UTCTimestamp->tm_hour, 1);
-        getRational(&gpsTimeStamp[1], UTCTimestamp->tm_min, 1);
-        getRational(&gpsTimeStamp[2], UTCTimestamp->tm_sec, 1);
-
-        return NO_ERROR;
+            getRational(&gpsTimeStamp[0], UTCTimestamp->tm_hour, 1);
+            getRational(&gpsTimeStamp[1], UTCTimestamp->tm_min, 1);
+            getRational(&gpsTimeStamp[2], UTCTimestamp->tm_sec, 1);
+            return NO_ERROR;
+        } else {
+            ALOGE("%s: Could not get the timestamp", __func__);
+            return BAD_VALUE;
+    }
 }
 
 int32_t getExifExposureValue(srat_t* exposure_val, int32_t exposure_comp,

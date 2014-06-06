@@ -531,6 +531,12 @@ int QCamera3HardwareInterface::configureStreams(
             //new stream
             stream_info_t* stream_info;
             stream_info = (stream_info_t* )malloc(sizeof(stream_info_t));
+            if (!stream_info) {
+               ALOGE("%s: Could not allocate stream info", __func__);
+               rc = -ENOMEM;
+               pthread_mutex_unlock(&mMutex);
+               return rc;
+            }
             stream_info->stream = newStream;
             stream_info->status = VALID;
             stream_info->channel = NULL;
@@ -1353,6 +1359,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
     } else if (mFirstRequest || mCurrentRequestId == -1){
         ALOGE("%s: Unable to find request id field, \
                 & no previous id available", __func__);
+        pthread_mutex_unlock(&mMutex);
         return NAME_NOT_FOUND;
     } else {
         CDBG("%s: Re-using old request id", __func__);
@@ -1456,6 +1463,11 @@ int QCamera3HardwareInterface::processCaptureRequest(
                     pInputBuffer =
                         inputChannel->getInternalFormatBuffer(
                                 request->input_buffer->buffer);
+                    if (!pInputBuffer) {
+                       ALOGE("%s: Could not get internal buffer", __func__);
+                        pthread_mutex_unlock(&mMutex);
+                        return BAD_VALUE;
+                    }
                     CDBG_HIGH("%s: Input buffer dump",__func__);
                     CDBG_HIGH("Stream id: %d", pInputBuffer->stream_id);
                     CDBG_HIGH("streamtype:%d", pInputBuffer->stream_type);
@@ -2562,16 +2574,17 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
                        1);
 
     int32_t scalar_formats[] = {HAL_PIXEL_FORMAT_YCbCr_420_888,
-                                HAL_PIXEL_FORMAT_BLOB,
+                           HAL_PIXEL_FORMAT_BLOB,
                            HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED};
     size_t scalar_formats_count = sizeof(scalar_formats) / sizeof(int32_t);
     staticInfo.update(ANDROID_SCALER_AVAILABLE_FORMATS,
                       scalar_formats,
                       scalar_formats_count);
 
-    int32_t available_processed_sizes[CAM_FORMAT_MAX * 2];
+    int32_t available_processed_sizes[MAX_SIZES_CNT * 2];
     makeTable(gCamCapability[cameraId]->picture_sizes_tbl,
               gCamCapability[cameraId]->picture_sizes_tbl_cnt,
+              MAX_SIZES_CNT,
               available_processed_sizes);
     staticInfo.update(ANDROID_SCALER_AVAILABLE_PROCESSED_SIZES,
                 available_processed_sizes,
@@ -2585,6 +2598,7 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
 if (gCamCapability[cameraId]->fps_ranges_tbl_cnt > 0) {
     makeFPSTable(gCamCapability[cameraId]->fps_ranges_tbl,
                  gCamCapability[cameraId]->fps_ranges_tbl_cnt,
+                 MAX_SIZES_CNT,
                  available_fps_ranges);
     staticInfo.update(ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,
             available_fps_ranges,
@@ -2702,6 +2716,7 @@ if (gCamCapability[cameraId]->fps_ranges_tbl_cnt > 0) {
     uint8_t scene_mode_overrides[CAM_SCENE_MODE_MAX * 3];
     makeOverridesList(gCamCapability[cameraId]->scene_mode_overrides,
                       supported_scene_modes_cnt,
+                      CAM_SCENE_MODE_MAX,
                       scene_mode_overrides,
                       supported_indexes,
                       cameraId);
@@ -3020,9 +3035,12 @@ avail_min_frame_durations[pos+3] = dur;
  *
  *==========================================================================*/
 void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, size_t size,
-                                          int32_t *sizeTable)
+                                          uint8_t max_size, int32_t *sizeTable)
 {
     size_t j = 0;
+    if (size > max_size) {
+       size = max_size;
+    }
     for (size_t i = 0; i < size; i++) {
         sizeTable[j] = dimTable[i].width;
         sizeTable[j+1] = dimTable[i].height;
@@ -3039,9 +3057,12 @@ void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, size_t size
  *
  *==========================================================================*/
 void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, size_t size,
-                                          int32_t* fpsRangesTable)
+                                          uint8_t max_size, int32_t* fpsRangesTable)
 {
     size_t j = 0;
+    if (size > max_size) {
+       size = max_size;
+    }
     for (size_t i = 0; i < size; i++) {
         fpsRangesTable[j] = (int32_t)fpsTable[i].min_fps;
         fpsRangesTable[j+1] = (int32_t)fpsTable[i].max_fps;
@@ -3059,7 +3080,7 @@ void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, size_t s
  *
  *==========================================================================*/
 void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* overridesTable,
-                                                  size_t size, uint8_t* overridesList,
+                                                  size_t size, uint8_t max_size, uint8_t* overridesList,
                                                   uint8_t* supported_indexes,
                                                   uint32_t camera_id)
 {
@@ -3068,6 +3089,9 @@ void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* ov
       supported by the framework*/
     size_t j = 0, index = 0, supt = 0;
     uint8_t focus_override;
+    if (size > max_size) {
+       size = max_size;
+    }
     for (size_t i = 0; i < size; i++) {
         supt = 0;
         index = supported_indexes[i];

@@ -107,10 +107,10 @@ public:
     static int getCamInfo(uint32_t cameraId, struct camera_info *info);
     static int initCapabilities(uint32_t cameraId);
     static int initStaticMetadata(uint32_t cameraId);
-    static void makeTable(cam_dimension_t* dimTable, size_t size, int32_t* sizeTable);
+    static void makeTable(cam_dimension_t* dimTable, size_t size, uint8_t max_size, int32_t* sizeTable);
     static void makeFPSTable(cam_fps_range_t* fpsTable, size_t size,
-                                          int32_t* fpsRangesTable);
-    static void makeOverridesList(cam_scene_mode_overrides_t* overridesTable, size_t size,
+                                          uint8_t max_size, int32_t* fpsRangesTable);
+    static void makeOverridesList(cam_scene_mode_overrides_t* overridesTable, size_t size, uint8_t max_size,
                                    uint8_t* overridesList, uint8_t* supported_indexes, uint32_t camera_id);
     static void convertToRegions(cam_rect_t rect, int32_t* region, int weight);
     static void convertFromRegions(cam_area_t* roi, const camera_metadata_t *settings,
