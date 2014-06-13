@@ -32,7 +32,7 @@
 
 static hw_module_t camera_common = {
     .tag = HARDWARE_MODULE_TAG,
-    .module_api_version = CAMERA_MODULE_API_VERSION_2_2,
+    .module_api_version = CAMERA_MODULE_API_VERSION_2_3,
     .hal_api_version = HARDWARE_HAL_API_VERSION,
     .id = CAMERA_HARDWARE_MODULE_ID,
     .name = "QCamera Module",
@@ -43,10 +43,11 @@ static hw_module_t camera_common = {
 };
 
 camera_module_t HAL_MODULE_INFO_SYM = {
-    .common = camera_common,
+    .common                = camera_common,
     .get_number_of_cameras = qcamera::QCamera2Factory::get_number_of_cameras,
-    .get_camera_info = qcamera::QCamera2Factory::get_camera_info,
-    .set_callbacks = qcamera::QCamera2Factory::set_callbacks,
-    .get_vendor_tag_ops = qcamera::QCamera3VendorTags::get_vendor_tag_ops,
+    .get_camera_info       = qcamera::QCamera2Factory::get_camera_info,
+    .set_callbacks         = qcamera::QCamera2Factory::set_callbacks,
+    .get_vendor_tag_ops    = qcamera::QCamera3VendorTags::get_vendor_tag_ops,
+    .open_legacy           = qcamera::QCamera2Factory::open_legacy,
     .reserved = {0}
 };
