@@ -905,6 +905,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
     for (List<PendingRequestInfo>::iterator i = mPendingRequestsList.begin();
         i != mPendingRequestsList.end() && i->frame_number <= frame_number;) {
         camera3_capture_result_t result;
+        memset(&result, 0, sizeof(camera3_capture_result_t));
         camera3_notify_msg_t notify_msg;
         CDBG("%s: frame_number in the list is %d", __func__, i->frame_number);
 
@@ -1126,6 +1127,7 @@ void QCamera3HardwareInterface::handleBufferWithLock(
             }
         }
         camera3_capture_result_t result;
+        memset(&result, 0, sizeof(camera3_capture_result_t));
         result.result = NULL;
         result.frame_number = frame_number;
         result.num_output_buffers = 1;
@@ -1602,6 +1604,8 @@ int QCamera3HardwareInterface::flush()
     camera3_stream_buffer_t pStream_Buf;
 
     ALOGV("%s: Unblocking Process Capture Request", __func__);
+
+    memset(&result, 0, sizeof(camera3_capture_result_t));
 
     // Stop the Streams/Channels
     for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
