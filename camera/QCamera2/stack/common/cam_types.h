@@ -1357,6 +1357,7 @@ typedef struct {
 #define CAM_QCOM_FEATURE_LLVD           (1U<<15)
 #define CAM_QCOM_FEATURE_DIS20          (1U<<16)
 #define CAM_QCOM_FEATURE_TRUEPORTRAIT   (1U<<17)
+#define CAM_QCOM_FEATURE_FSSR           (1U<<18)
 #define CAM_QCOM_FEATURE_SENSOR_HDR     (1U<<20)
 
 // Counter clock wise
@@ -1412,6 +1413,11 @@ typedef struct {
     uint8_t enable;
     uint8_t burst_count;
 } cam_flash_bracketing_t;
+
+typedef struct {
+    uint8_t enable;
+    uint8_t burst_count;
+} cam_fssr_t;
 
 typedef struct {
     uint8_t enable;

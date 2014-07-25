@@ -291,6 +291,10 @@ public:
     static const char KEY_QC_TRUE_PORTRAIT[];
     static const char KEY_QC_SUPPORTED_TRUE_PORTRAIT_MODES[];
 
+    //FSSR
+    static const char KEY_QC_FSSR[];
+    static const char KEY_QC_SUPPORTED_FSSR_MODES[];
+
     // Auto HDR supported
     static const char KEY_QC_AUTO_HDR_SUPPORTED[];
 
@@ -462,6 +466,10 @@ public:
     // Values for Opti Zoom settings.
     static const char OPTI_ZOOM_OFF[];
     static const char OPTI_ZOOM_ON[];
+
+    // Values for FSSR settings.
+    static const char FSSR_OFF[];
+    static const char FSSR_ON[];
 
     // Values for HDR mode settings.
     static const char HDR_MODE_SENSOR[];
@@ -640,6 +648,7 @@ public:
         return m_pCapability->true_portrait_settings_need.meta_header_size;};
     inline uint32_t TPBodyMaskWidth() {
         return m_pCapability->true_portrait_settings_need.body_mask_width;};
+    bool isfssrEnabled() {return m_bFssrOn;};
     inline bool isOptiZoomEnabled() {return m_bOptiZoomOn;};
     int32_t commitAFBracket(cam_af_bracketing_t afBracket);
     int32_t commitFlashBracket(cam_flash_bracketing_t flashBracket);
@@ -654,7 +663,7 @@ public:
     inline uint8_t UfOutputCount() {
         return m_pCapability->ubifocus_af_bracketing_need.output_count;};
     inline bool generateThumbFromMain() {return isUbiFocusEnabled() ||
-        isChromaFlashEnabled() || isOptiZoomEnabled(); }
+        isChromaFlashEnabled() || isOptiZoomEnabled() || isfssrEnabled(); }
     bool isDisplayFrameNeeded() { return m_bDisplayFrame; };
     int32_t setDisplayFrame(bool enabled) {m_bDisplayFrame=enabled; return 0;};
 
@@ -713,6 +722,7 @@ private:
     int32_t setOptiZoom(const QCameraParameters& );
     int32_t setHDRMode(const QCameraParameters& );
     int32_t setTruePortrait(const QCameraParameters& );
+    int32_t setFssr(const QCameraParameters& );
     int32_t setRedeyeReduction(const QCameraParameters& );
     int32_t setGpsLocation(const QCameraParameters& );
     int32_t setRecordingHint(const QCameraParameters& );
@@ -775,6 +785,7 @@ private:
     int32_t setOptiZoom(const char *optiZoomStr);
     int32_t setHDRMode(const char *optiZoomStr);
     int32_t setTruePortrait(const char *truePortraitStr);
+    int32_t setFssr(const char *fssrStr);
     int32_t setRedeyeReduction(const char *redeyeStr);
     int32_t setWaveletDenoise(const char *wnrStr);
     int32_t setFaceRecognition(const char *faceRecog, uint32_t maxFaces);
@@ -839,6 +850,7 @@ private:
     static const QCameraMap<int> CHROMA_FLASH_MODES_MAP[];
     static const QCameraMap<int> OPTI_ZOOM_MODES_MAP[];
     static const QCameraMap<int> TRUE_PORTRAIT_MODES_MAP[];
+    static const QCameraMap<int> FSSR_MODES_MAP[];
     static const QCameraMap<cam_cds_mode_type_t> CDS_MODES_MAP[];
     static const QCameraMap<int> HDR_MODES_MAP[];
     static const QCameraMap<int> VIDEO_ROTATION_MODES_MAP[];
@@ -892,6 +904,7 @@ private:
     bool m_bAFBracketingOn;
     bool m_bChromaFlashOn;
     bool m_bOptiZoomOn;
+    bool m_bFssrOn;
     bool m_bUbiRefocus;
     cam_fps_range_t m_hfrFpsRange;
     bool m_bHfrMode;
