@@ -737,6 +737,7 @@ QCameraParameters::QCameraParameters()
       m_bAeBracketingEnabled(false),
       mFlashValue(CAM_FLASH_MODE_OFF),
       mFlashDaemonValue(CAM_FLASH_MODE_OFF),
+      m_bTruePortraitOn(false),
       mHfrMode(CAM_HFR_MODE_OFF),
       m_bHDRModeSensor(true)
 {
@@ -816,6 +817,7 @@ QCameraParameters::QCameraParameters(const String8 &params)
     m_bAeBracketingEnabled(false),
     mFlashValue(CAM_FLASH_MODE_OFF),
     mFlashDaemonValue(CAM_FLASH_MODE_OFF),
+    m_bTruePortraitOn(false),
     mHfrMode(CAM_HFR_MODE_OFF),
     m_bHDRModeSensor(true)
 {
