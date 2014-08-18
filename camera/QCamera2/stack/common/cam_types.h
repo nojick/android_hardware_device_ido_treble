@@ -1188,6 +1188,7 @@ typedef enum {
     /*не используется, но есть в заголовке ветки мсм8916*/
     CAM_INTF_META_STREAM_ID,
     CAM_INTF_PARM_FOCUS_BRACKETING,
+    CAM_INTF_PARM_MULTI_TOUCH_FOCUS_BRACKETING,
     CAM_INTF_PARM_FLASH_BRACKETING,
     CAM_INTF_PARM_GET_IMG_PROP,
     CAM_INTF_PARM_MAX
@@ -1358,6 +1359,7 @@ typedef struct {
 #define CAM_QCOM_FEATURE_DIS20          (1U<<16)
 #define CAM_QCOM_FEATURE_TRUEPORTRAIT   (1U<<17)
 #define CAM_QCOM_FEATURE_FSSR           (1U<<18)
+#define CAM_QCOM_FEATURE_MULTI_TOUCH_FOCUS (1U<<19)
 #define CAM_QCOM_FEATURE_SENSOR_HDR     (1U<<20)
 
 // Counter clock wise
