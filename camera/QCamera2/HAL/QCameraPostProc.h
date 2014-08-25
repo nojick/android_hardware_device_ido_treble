@@ -121,7 +121,7 @@ public:
     void setMultipleStages(bool stages) { mMultipleStages = stages; };
     inline bool getJpegMemOpt() {return mJpegMemOpt;}
     inline void setJpegMemOpt(bool val) {mJpegMemOpt = val;}
-
+    QCameraStream* getReprocStream() {return m_reprocStream;}
 private:
     int32_t sendDataNotify(int32_t msg_type,
                            camera_memory_t *data,
@@ -198,6 +198,7 @@ private:
     bool mUseJpegBurst;                 // use jpeg burst encoding mode
     bool mJpegMemOpt;
     uint8_t mNewJpegSessionNeeded;
+    QCameraStream *m_reprocStream;
     bool mMultipleStages;               // multiple stages are present
     uint32_t   m_JpegOutputMemCount;
 
