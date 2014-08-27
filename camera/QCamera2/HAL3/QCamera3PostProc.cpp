@@ -26,11 +26,13 @@
 * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *
 */
+#define ATRACE_TAG ATRACE_TAG_CAMERA
 
 #define LOG_TAG "QCamera3PostProc"
 
 #include <stdlib.h>
 #include <utils/Errors.h>
+#include <utils/Trace.h>
 
 #include "QCamera3PostProc.h"
 #include "QCamera3HWI.h"
@@ -96,6 +98,7 @@ QCamera3PostProcessor::~QCamera3PostProcessor()
  *==========================================================================*/
 int32_t QCamera3PostProcessor::init(jpeg_encode_callback_t jpeg_cb, void *user_data)
 {
+    ATRACE_CALL();
     mJpegCB = jpeg_cb;
     mJpegUserData = user_data;
     mm_dimension max_size;
@@ -689,6 +692,7 @@ void QCamera3PostProcessor::releaseSuperBuf(mm_camera_super_buf_t *super_buf)
  *==========================================================================*/
 void QCamera3PostProcessor::releaseJpegJobData(qcamera_hal3_jpeg_data_t *job)
 {
+    ATRACE_CALL();
     CDBG("%s: E", __func__);
     if (NULL != job) {
         if (NULL != job->src_reproc_frame) {
@@ -795,6 +799,7 @@ mm_jpeg_format_t QCamera3PostProcessor::getJpegImgTypeFromImgFmt(cam_format_t im
 int32_t QCamera3PostProcessor::encodeData(qcamera_hal3_jpeg_data_t *jpeg_job_data,
                                          uint8_t &needNewSess)
 {
+    ATRACE_CALL();
     CDBG("%s : E", __func__);
     int32_t ret = NO_ERROR;
     mm_jpeg_job_t jpg_job;

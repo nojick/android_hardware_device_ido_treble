@@ -27,6 +27,7 @@
 *
 */
 
+#define ATRACE_TAG ATRACE_TAG_CAMERA
 #define LOG_TAG "QCamera3HWI"
 
 #include <cutils/properties.h>
@@ -35,6 +36,7 @@
 #include <stdlib.h>
 #include <utils/Log.h>
 #include <utils/Errors.h>
+#include <utils/Trace.h>
 #include <ui/Fence.h>
 #include <gralloc_priv.h>
 #include "QCamera3HWI.h"
@@ -335,6 +337,7 @@ int QCamera3HardwareInterface::openCamera(struct hw_device_t **hw_device)
  *==========================================================================*/
 int QCamera3HardwareInterface::openCamera()
 {
+    ATRACE_CALL();
     if (mCameraHandle) {
         ALOGE("Failure: Camera already opened");
         return ALREADY_EXISTS;
@@ -363,6 +366,7 @@ int QCamera3HardwareInterface::openCamera()
  *==========================================================================*/
 int QCamera3HardwareInterface::closeCamera()
 {
+    ATRACE_CALL();
     int rc = NO_ERROR;
 
     rc = mCameraHandle->ops->close_camera(mCameraHandle->camera_handle);
@@ -397,6 +401,7 @@ int QCamera3HardwareInterface::closeCamera()
 int QCamera3HardwareInterface::initialize(
         const struct camera3_callback_ops *callback_ops)
 {
+    ATRACE_CALL();
     int rc;
 
     pthread_mutex_lock(&mMutex);
@@ -452,6 +457,7 @@ err1:
 int QCamera3HardwareInterface::configureStreams(
         camera3_stream_configuration_t *streamList)
 {
+    ATRACE_CALL();
     int rc = 0;
     mIsZslMode = false;
     pthread_mutex_lock(&mMutex);
@@ -776,6 +782,7 @@ int QCamera3HardwareInterface::validateCaptureRequest(
 int QCamera3HardwareInterface::processCaptureRequest(
                     camera3_capture_request_t *request)
 {
+    ATRACE_CALL();
     int rc = NO_ERROR;
     int32_t request_id;
     CameraMetadata meta;
@@ -1076,6 +1083,7 @@ void QCamera3HardwareInterface::dump(int /*fd*/)
  *==========================================================================*/
 int QCamera3HardwareInterface::flush()
 {
+    ATRACE_CALL();
     /*Enable lock when we implement this function*/
     /*
     pthread_mutex_lock(&mMutex);
@@ -2509,6 +2517,7 @@ int QCamera3HardwareInterface::lookupHalName(const QCameraMap arr[],
 int QCamera3HardwareInterface::getCamInfo(uint32_t cameraId,
         struct camera_info *info)
 {
+    ATRACE_CALL();
     int rc = 0;
 
     pthread_mutex_lock(&gCamLock);
