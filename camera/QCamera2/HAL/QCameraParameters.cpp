@@ -1424,7 +1424,7 @@ int32_t QCameraParameters::setLiveSnapshotSize(const QCameraParameters& params)
         livesnapshot_sizes_tbl_cnt = m_pCapability->vhdr_livesnapshot_sizes_tbl_cnt;
         livesnapshot_sizes_tbl = &m_pCapability->vhdr_livesnapshot_sizes_tbl[0];
     }
-    if (hsrStr != NULL && strcmp(hsrStr, "off")) {
+    if ((hsrStr != NULL) && strcmp(hsrStr, "off")) {
         int32_t value = lookupAttr(HFR_MODES_MAP, PARAM_MAP_SIZE(HFR_MODES_MAP), hsrStr);
         for (size_t i = 0; i < m_pCapability->hfr_tbl_cnt; i++) {
             if (m_pCapability->hfr_tbl[i].mode == value) {
@@ -1500,7 +1500,6 @@ int32_t QCameraParameters::setLiveSnapshotSize(const QCameraParameters& params)
 
     return NO_ERROR;
 }
-
 
 /*===========================================================================
  * FUNCTION   : setRawSize
@@ -1795,8 +1794,8 @@ int32_t QCameraParameters::setPreviewFpsRange(const QCameraParameters& params)
 
     for(size_t i = 0; i < m_pCapability->fps_ranges_tbl_cnt; i++) {
         // if the value is in the supported list
-        if(minFps >= m_pCapability->fps_ranges_tbl[i].min_fps * 1000 &&
-           maxFps <= m_pCapability->fps_ranges_tbl[i].max_fps * 1000) {
+        if (minFps >= m_pCapability->fps_ranges_tbl[i].min_fps * 1000 &&
+                maxFps <= m_pCapability->fps_ranges_tbl[i].max_fps * 1000) {
             found = true;
             CDBG_HIGH("%s: FPS i=%d : minFps = %d, maxFps = %d"
                     " vidMinFps = %d, vidMaxFps = %d",
@@ -2702,8 +2701,7 @@ int32_t QCameraParameters::setZoom(const QCameraParameters& params)
     }
 
     int zoomLevel = params.getInt(KEY_ZOOM);
-    if((zoomLevel < 0) ||
-       (zoomLevel >= (int)m_pCapability->zoom_ratio_tbl_cnt)) {
+    if ((zoomLevel < 0) || (zoomLevel >= (int)m_pCapability->zoom_ratio_tbl_cnt)) {
         ALOGE("%s: invalid value %d out of (%d, %d)",
               __func__, zoomLevel,
               0, m_pCapability->zoom_ratio_tbl_cnt-1);
@@ -4420,8 +4418,8 @@ int32_t QCameraParameters::updateParameters(QCameraParameters& params,
     if ((rc = setLiveSnapshotSize(params)))             final_rc = rc;
     if ((rc = setJpegThumbnailSize(params)))            final_rc = rc;
     if ((rc = setStatsDebugMask()))                     final_rc = rc;
-    if ((rc = setAlgoOptimizationsMask()))              final_rc = rc;
     if ((rc = setISPDebugMask()))                       final_rc = rc;
+    if ((rc = setAlgoOptimizationsMask()))              final_rc = rc;
     if ((rc = setMobicat(params)))                      final_rc = rc;
     if ((rc = setAFBracket(params)))                    final_rc = rc;
     if ((rc = setReFocus(params)))                      final_rc = rc;
@@ -4956,7 +4954,7 @@ int32_t QCameraParameters::initDefaultParameters()
     setAEBracket(AE_BRACKET_OFF);
 
     //Set AF Bracketing.
-    for(size_t i = 0; i < m_pCapability->supported_focus_modes_cnt; i++) {
+    for (size_t i = 0; i < m_pCapability->supported_focus_modes_cnt; i++) {
         if ((CAM_FOCUS_MODE_AUTO == m_pCapability->supported_focus_modes[i]) &&
                 ((m_pCapability->qcom_supported_feature_mask &
                         CAM_QCOM_FEATURE_UBIFOCUS) > 0)) {
@@ -7573,10 +7571,9 @@ int32_t QCameraParameters::setOptiZoom(const char *optiZoomStr)
  *==========================================================================*/
 int32_t QCameraParameters::setFssr(const char *fssrStr)
 {
-    if(fssrStr != NULL) {
+    if (fssrStr != NULL) {
         CDBG_HIGH("%s: fssrStr = %s", __func__, fssrStr);
-        int value = lookupAttr(FSSR_MODES_MAP, PARAM_MAP_SIZE(FSSR_MODES_MAP),
-            fssrStr);
+        int value = lookupAttr(FSSR_MODES_MAP, PARAM_MAP_SIZE(FSSR_MODES_MAP), fssrStr);
         if(value != NAME_NOT_FOUND) {
             m_bFssrOn = (value != 0);
             updateParamEntry(KEY_QC_FSSR, fssrStr);
@@ -9786,8 +9783,8 @@ int32_t QCameraParameters::AddGetParmEntryToBatch(void *p_table,
         ALOGV("%s:Batch parameter overwrite for param: %d",
                                                 __func__, paramType);
         break;
-      }
-      curr_param = GET_NEXT_PARAM(curr_param, parm_entry_type_new_t);
+        }
+        curr_param = GET_NEXT_PARAM(curr_param, parm_entry_type_new_t);
     }
 
     //new param, search not found

@@ -2263,8 +2263,8 @@ int32_t mm_stream_calc_offset_snapshot(cam_stream_info_t *stream_info,
 
         buf_planes->plane_info.frame_len =
                 PAD_TO_SIZE(buf_planes->plane_info.mp[0].len +
-                buf_planes->plane_info.mp[1].len,
-                CAM_PAD_TO_4K);
+                        buf_planes->plane_info.mp[1].len,
+                        CAM_PAD_TO_4K);
 
         if (stream_info->reprocess_config.pp_feature_config.feature_mask &
                 CAM_QCOM_FEATURE_TRUEPORTRAIT) {

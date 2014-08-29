@@ -1157,7 +1157,7 @@ int32_t QCameraReprocessChannel::doReprocessOffline(
     uint8_t meta_buf_index = -1;
     mm_camera_buf_def_t *meta_buf = NULL;
     QCameraStream *pStream = NULL;
-    for (int i = 0; i < frame->num_bufs; i++) {
+    for (uint32_t i = 0; i < frame->num_bufs; i++) {
         pStream = m_pSrcChannel->getStreamByHandle(frame->bufs[i]->stream_id);
         if (pStream != NULL) {
             if (pStream->isTypeOf(CAM_STREAM_TYPE_METADATA)) {
@@ -1167,7 +1167,7 @@ int32_t QCameraReprocessChannel::doReprocessOffline(
         }
     }
 
-    for (int i = 0; i < frame->num_bufs; i++) {
+    for (uint32_t i = 0; i < frame->num_bufs; i++) {
         pStream = getStreamBySrouceHandle(frame->bufs[i]->stream_id);
         if ((pStream != NULL) &&
                 (m_handle == pStream->getChannelHandle())) {
@@ -1287,7 +1287,7 @@ int32_t QCameraReprocessChannel::doReprocess(mm_camera_super_buf_t *frame)
         }
     }
 
-    for (int i = 0; i < frame->num_bufs; i++) {
+    for (uint32_t i = 0; i < frame->num_bufs; i++) {
         QCameraStream *pStream = getStreamBySrouceHandle(frame->bufs[i]->stream_id);
         if ((pStream != NULL) && (m_handle == pStream->getChannelHandle())) {
             if (pStream->isTypeOf(CAM_STREAM_TYPE_METADATA)) {
