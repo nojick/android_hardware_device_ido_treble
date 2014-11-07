@@ -1,7 +1,7 @@
 /*
 **
 ** Copyright 2008, The Android Open Source Project
-** Copyright (c) 2012-2014, The Linux Foundation. All rights reserved.
+** Copyright (c) 2012-2015, The Linux Foundation. All rights reserved.
 ** Not a Contribution. Apache license notifications and license are
 ** retained for attribution purposes only.
 **
@@ -187,6 +187,8 @@ public:
     static const char KEY_QC_NUM_SNAPSHOT_PER_SHUTTER[];
     static const char KEY_QC_SNAPSHOT_BURST_NUM[];
     static const char KEY_QC_NO_DISPLAY_MODE[];
+    static const char KEY_QC_LOW_POWER_MODE[];
+    static const char KEY_QC_LOW_POWER_MODE_SUPPORTED[];
     static const char KEY_QC_RAW_PICUTRE_SIZE[];
     static const char KEY_QC_TINTLESS_ENABLE[];
     static const char KEY_QC_CDS_MODE[];
@@ -696,6 +698,7 @@ public:
         isChromaFlashEnabled() || isOptiZoomEnabled() || isHDREnabled();}
 
     uint8_t getLongshotStages();
+    inline bool isLowPowerEnabled() {return m_bLowPowerMode;};
     int32_t setIntEvent(cam_int_evt_params_t params);
 
 private:
@@ -775,6 +778,7 @@ private:
     int32_t setCDSMode(const QCameraParameters& params);
     int32_t setMobicat(const QCameraParameters& params);
     int32_t setLongshotParam(const QCameraParameters& params);
+    int32_t setLowPowerMode(const QCameraParameters& params);
 
     int32_t setAutoExposure(const char *autoExp);
     int32_t setPreviewFpsRange(int min_fps,int max_fps,
@@ -824,8 +828,8 @@ private:
     int32_t setWaveletDenoise(const char *wnrStr);
     int32_t setFaceRecognition(const char *faceRecog, uint32_t maxFaces);
     int32_t setTintlessValue(const char *tintStr);
+    int32_t setLowPowerMode(bool value);
     bool UpdateHFRFrameRate(const QCameraParameters& params);
-
 
     int32_t parse_pair(const char *str, int *first, int *second,
                        char delim, char **endptr);
@@ -954,6 +958,7 @@ private:
     int32_t mHfrMode;
     bool m_bHDRModeSensor;
     bool m_bIsLowMemoryDevice;
+    bool m_bLowPowerMode;
 };
 
 }; // namespace qcamera
