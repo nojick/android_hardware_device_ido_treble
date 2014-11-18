@@ -605,6 +605,8 @@ public:
     int32_t getFlashValue();
     int32_t getSupportedFlashModes();
     int32_t getRedEyeValue();
+    uint32_t getJpegExifRotation();
+    bool useJpegExifRotation();
     int32_t getEffectValue();
 
     int32_t getExifDateTime(String8 &dateTime, String8 &subsecTime);
