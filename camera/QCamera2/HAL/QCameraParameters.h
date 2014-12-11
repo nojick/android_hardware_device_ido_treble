@@ -667,6 +667,7 @@ public:
         return m_pCapability->true_portrait_settings_need.body_mask_width;};
     bool isfssrEnabled() {return m_bFssrOn;};
     bool isOptiZoomEnabled();
+    inline bool isLowMemoryDevice() {return m_bIsLowMemoryDevice;};
     int32_t commitAFBracket(cam_af_bracketing_t afBracket);
     int32_t commitMTFBracket(cam_af_bracketing_t mtfBracket);
     int32_t commitFlashBracket(cam_flash_bracketing_t flashBracket);
@@ -694,6 +695,7 @@ public:
     bool isAdvCamFeaturesEnabled() {return isUbiFocusEnabled() ||
         isChromaFlashEnabled() || isOptiZoomEnabled() || isHDREnabled();}
 
+    uint8_t getLongshotStages();
     int32_t setIntEvent(cam_int_evt_params_t params);
 
 private:
@@ -951,6 +953,7 @@ private:
     bool m_bTruePortraitOn;
     int32_t mHfrMode;
     bool m_bHDRModeSensor;
+    bool m_bIsLowMemoryDevice;
 };
 
 }; // namespace qcamera
