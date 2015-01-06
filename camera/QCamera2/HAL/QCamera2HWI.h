@@ -403,8 +403,9 @@ private:
     bool isNoDisplayMode() {return mParameters.isNoDisplayMode();};
     bool isZSLMode() {return mParameters.isZSLMode();};
     uint8_t numOfSnapshotsExpected() {
-        return ((mParameters.isUbiRefocus() || mParameters.isMTFRefocus()) ?
-                1 : mParameters.getNumOfSnapshots());};
+        return (uint8_t) ((mParameters.isMTFRefocus()) ?
+                1 : mParameters.getNumOfSnapshots());
+    };
     bool isLongshotEnabled() { return mLongshotEnabled; };
     bool isHFRMode() {return mParameters.isHfrMode();};
     uint8_t getBufNumRequired(cam_stream_type_t stream_type);
@@ -424,11 +425,9 @@ private:
     int32_t configureAEBracketing();
     inline void setOutputImageCount(uint32_t aCount) {mOutputCount = aCount;}
     inline uint32_t getOutputImageCount() {return mOutputCount;}
-    bool processUFDumps(qcamera_jpeg_evt_payload_t *evt);
-
     bool processMTFDumps(qcamera_jpeg_evt_payload_t *evt);
     static void copyList(cam_dimension_t* src_list,
-                   cam_dimension_t* dst_list, uint8_t len);
+                   cam_dimension_t* dst_list, size_t len);
     static void camEvtHandle(uint32_t camera_handle,
                           mm_camera_event_t *evt,
                           void *user_data);
