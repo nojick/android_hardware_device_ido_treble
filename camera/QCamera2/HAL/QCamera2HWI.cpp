@@ -1412,7 +1412,9 @@ uint8_t QCamera2HardwareInterface::getBufNumRequired(cam_stream_type_t stream_ty
                     // ZSL Burst or Longshot case
                     bufferCnt = zslQBuffers + minCircularBufNum;
                 }
-                if (getSensorType() == CAM_SENSOR_YUV && bufferCnt > CAMERA_ISP_PING_PONG_BUFFERS) {
+                if (getSensorType() == CAM_SENSOR_YUV &&
+                    !gCamCaps[mCameraId]->use_pix_for_SOC &&
+                     bufferCnt > CAMERA_ISP_PING_PONG_BUFFERS) {
                     //ISP allocates native buffers in YUV case
                     bufferCnt -= CAMERA_ISP_PING_PONG_BUFFERS;
                 }
@@ -1431,7 +1433,9 @@ uint8_t QCamera2HardwareInterface::getBufNumRequired(cam_stream_type_t stream_ty
     case CAM_STREAM_TYPE_RAW:
         if (mParameters.isZSLMode()) {
             bufferCnt = zslQBuffers + minCircularBufNum;
-            if (getSensorType() == CAM_SENSOR_YUV && bufferCnt > CAMERA_ISP_PING_PONG_BUFFERS) {
+            if (getSensorType() == CAM_SENSOR_YUV &&
+                !gCamCaps[mCameraId]->use_pix_for_SOC &&
+                 bufferCnt > CAMERA_ISP_PING_PONG_BUFFERS) {
                 //ISP allocates native buffers in YUV case
                 bufferCnt -= CAMERA_ISP_PING_PONG_BUFFERS;
             }
