@@ -176,10 +176,7 @@ int32_t QCameraStream::invalidate_buf(int index, void *user_data)
         ALOGE("invalid stream pointer");
         return NO_MEMORY;
     }
-    if (stream->mStreamInfo->is_secure != SECURE)
-        return stream->invalidateBuf(index);
-
-    return 0;
+    return stream->invalidateBuf(index);
 }
 
 /*===========================================================================
@@ -202,11 +199,7 @@ int32_t QCameraStream::clean_invalidate_buf(int index, void *user_data)
         ALOGE("invalid stream pointer");
         return NO_MEMORY;
     }
-
-    if (stream->mStreamInfo->is_secure != SECURE)
-        return stream->cleanInvalidateBuf(index);
-
-    return 0;
+    return stream->cleanInvalidateBuf(index);
 }
 
 /*===========================================================================

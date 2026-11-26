@@ -238,7 +238,7 @@ void QCameraMemory::getBufDef(const cam_frame_len_offset_t &offset,
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCameraMemory::alloc(int count, int size, int heap_id, uint32_t secure_mode)
+int QCameraMemory::alloc(int count, int size, int heap_id)
 {
     int rc = OK;
 
@@ -257,8 +257,7 @@ int QCameraMemory::alloc(int count, int size, int heap_id, uint32_t secure_mode)
     for (int i = mBufferCount; i < new_bufCnt; i ++) {
         if ( NULL == mMemoryPool ) {
             ALOGE("%s : No memory pool available", __func__);
-            rc = allocOneBuffer(mMemInfo[i], heap_id, size, m_bCached,
-                     secure_mode);
+            rc = allocOneBuffer(mMemInfo[i], heap_id, size, m_bCached);
             if (rc < 0) {
                 ALOGE("%s: AllocateIonMemory failed", __func__);
                 for (int j = i-1; j >= 0; j--)
@@ -270,8 +269,7 @@ int QCameraMemory::alloc(int count, int size, int heap_id, uint32_t secure_mode)
                                              heap_id,
                                              size,
                                              m_bCached,
-                                             mStreamType,
-                                             secure_mode);
+                                             mStreamType);
             if (rc < 0) {
                 ALOGE("%s: Memory pool allocation failed", __func__);
                 for (int j = i-1; j >= 0; j--)
@@ -323,8 +321,7 @@ void QCameraMemory::dealloc()
 int QCameraMemory::allocOneBuffer(QCameraMemInfo &memInfo,
         int heap_id,
         int size,
-        bool cached,
-        uint32_t secure_mode)
+        bool cached)
 {
     int rc = OK;
     struct ion_handle_data handle_data;
@@ -347,14 +344,6 @@ int QCameraMemory::allocOneBuffer(QCameraMemInfo &memInfo,
         alloc.flags = ION_FLAG_CACHED;
     }
     alloc.heap_id_mask = heap_id;
-    if (secure_mode == SECURE) {
-        ALOGD("%s: Allocate secure buffer\n", __func__);
-        alloc.flags = ION_SECURE;
-        alloc.heap_id_mask = ION_HEAP(ION_CP_MM_HEAP_ID);
-        alloc.align = 1024*1024; //1 MB alignment to be able to protect later
-        alloc.len = (alloc.len + (1024 * 1024 - 1)) & (~(1024 * 1024 -1));
-    }
-
     rc = ioctl(main_ion_fd, ION_IOC_ALLOC, &alloc);
     if (rc < 0) {
         ALOGE("ION allocation failed: %s\n", strerror(errno));
@@ -376,8 +365,6 @@ int QCameraMemory::allocOneBuffer(QCameraMemInfo &memInfo,
     memInfo.cached = cached;
     memInfo.heap_id = heap_id;
 
-    ALOGD("%s : ION buffer %lx with size %d allocated",
-            __func__, (unsigned long)memInfo.handle, alloc.len);
     return OK;
 
 ION_MAP_FAILED:
@@ -565,8 +552,7 @@ int QCameraMemoryPool::allocateBuffer(
         int heap_id,
         int size,
         bool cached,
-        cam_stream_type_t streamType,
-        int secure_mode)
+        cam_stream_type_t streamType)
 {
     int rc = NO_ERROR;
 
@@ -575,8 +561,7 @@ int QCameraMemoryPool::allocateBuffer(
     rc = findBufferLocked(memInfo, heap_id, size, cached, streamType);
     if (NAME_NOT_FOUND == rc ) {
         ALOGE("%s : Buffer not found!", __func__);
-        rc = QCameraMemory::allocOneBuffer(memInfo, heap_id, size, cached,
-                 secure_mode);
+        rc = QCameraMemory::allocOneBuffer(memInfo, heap_id, size, cached);
     }
 
     pthread_mutex_unlock(&mLock);
@@ -646,41 +631,31 @@ void *QCameraHeapMemory::getPtr(int index) const
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCameraHeapMemory::allocate(int count, int size, uint32_t isSecure)
+int QCameraHeapMemory::allocate(int count, int size)
 {
-    int rc = -1;
     int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-    if (isSecure == SECURE) {
-        int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-        rc = alloc(count, size, heap_id_mask, SECURE);
-        if (rc < 0)
-            return rc;
+    int rc = alloc(count, size, heap_id_mask);
+    if (rc < 0)
+        return rc;
 
-    } else {
-        rc = alloc(count, size, heap_id_mask, NON_SECURE);
-        if (rc < 0)
-            return rc;
-
-        for (int i = 0; i < count; i ++) {
-            void *vaddr = mmap(NULL,
-                        mMemInfo[i].size,
-                        PROT_READ | PROT_WRITE,
-                        MAP_SHARED,
-                        mMemInfo[i].fd, 0);
-            if (vaddr == MAP_FAILED) {
-                for (int j = i-1; j >= 0; j --) {
-                    munmap(mPtr[j], mMemInfo[j].size);
-                    mPtr[j] = NULL;
-                    deallocOneBuffer(mMemInfo[j]);
-                }
-                return NO_MEMORY;
-            } else
-                mPtr[i] = vaddr;
-        }
+    for (int i = 0; i < count; i ++) {
+        void *vaddr = mmap(NULL,
+                    mMemInfo[i].size,
+                    PROT_READ | PROT_WRITE,
+                    MAP_SHARED,
+                    mMemInfo[i].fd, 0);
+        if (vaddr == MAP_FAILED) {
+            for (int j = i-1; j >= 0; j --) {
+                munmap(mPtr[j], mMemInfo[j].size);
+                mPtr[j] = NULL;
+                deallocOneBuffer(mMemInfo[j]);
+            }
+            return NO_MEMORY;
+        } else
+            mPtr[i] = vaddr;
     }
-    if (rc == 0) {
+    if (rc == 0)
         mBufferCount = count;
-    }
     return OK;
 }
 
@@ -700,7 +675,7 @@ int QCameraHeapMemory::allocate(int count, int size, uint32_t isSecure)
 int QCameraHeapMemory::allocateMore(int count, int size)
 {
     int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-    int rc = alloc(count, size, heap_id_mask, NON_SECURE);
+    int rc = alloc(count, size, heap_id_mask);
     if (rc < 0)
         return rc;
 
@@ -876,19 +851,15 @@ QCameraStreamMemory::~QCameraStreamMemory()
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCameraStreamMemory::allocate(int count, int size, uint32_t isSecure)
+int QCameraStreamMemory::allocate(int count, int size)
 {
     int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-    int rc = alloc(count, size, heap_id_mask, isSecure);
+    int rc = alloc(count, size, heap_id_mask);
     if (rc < 0)
         return rc;
 
     for (int i = 0; i < count; i ++) {
-        if (isSecure == SECURE) {
-            mCameraMemory[i] = 0;
-        } else {
-            mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, this);
-        }
+        mCameraMemory[i] = mGetMemory(mMemInfo[i].fd, mMemInfo[i].size, 1, this);
     }
     mBufferCount = count;
     return NO_ERROR;
@@ -910,7 +881,7 @@ int QCameraStreamMemory::allocate(int count, int size, uint32_t isSecure)
 int QCameraStreamMemory::allocateMore(int count, int size)
 {
     int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-    int rc = alloc(count, size, heap_id_mask, NON_SECURE);
+    int rc = alloc(count, size, heap_id_mask);
     if (rc < 0)
         return rc;
 
@@ -933,8 +904,7 @@ int QCameraStreamMemory::allocateMore(int count, int size)
 void QCameraStreamMemory::deallocate()
 {
     for (int i = 0; i < mBufferCount; i ++) {
-        if (mCameraMemory[i])
-            mCameraMemory[i]->release(mCameraMemory[i]);
+        mCameraMemory[i]->release(mCameraMemory[i]);
         mCameraMemory[i] = NULL;
     }
     dealloc();
@@ -1043,9 +1013,6 @@ void *QCameraStreamMemory::getPtr(int index) const
         ALOGE("index out of bound");
         return (void *)BAD_INDEX;
     }
-    if (mCameraMemory[index] == 0) {
-        return NULL;
-    }
     return mCameraMemory[index]->data;
 }
 
@@ -1094,9 +1061,9 @@ QCameraVideoMemory::~QCameraVideoMemory()
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCameraVideoMemory::allocate(int count, int size, uint32_t isSecure)
+int QCameraVideoMemory::allocate(int count, int size)
 {
-    int rc = QCameraStreamMemory::allocate(count, size, isSecure);
+    int rc = QCameraStreamMemory::allocate(count, size);
     if (rc < 0)
         return rc;
 
@@ -1385,7 +1352,7 @@ int QCameraGrallocMemory::displayBuffer(int index)
  *              NO_ERROR  -- success
  *              none-zero failure code
  *==========================================================================*/
-int QCameraGrallocMemory::allocate(int count, int /*size*/, uint32_t /*isSecure*/)
+int QCameraGrallocMemory::allocate(int count, int /*size*/)
 {
     int err = 0;
     status_t ret = NO_ERROR;
@@ -1552,7 +1519,6 @@ end:
     CDBG(" %s : X ",__func__);
     return ret;
 }
-
 
 /*===========================================================================
  * FUNCTION   : allocateMore
