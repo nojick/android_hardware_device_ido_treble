@@ -631,75 +631,26 @@ int QCamera2HardwareInterface::take_picture(struct camera_device *device)
     hw->lockAPI();
     qcamera_api_result_t apiResult;
 
-   /** Added support for Retro-active Frames:
-     *  takePicture() is called before preparing Snapshot to indicate the
-     *  mm-camera-channel to pick up legacy frames even
-     *  before LED estimation is triggered.
-     */
-
-    CDBG_HIGH("%s: [ZSL Retro]: numRetroSnap %d, isLiveSnap %d, isZSL %d, isHDR %d",
-       __func__, hw->mParameters.getNumOfRetroSnapshots(),
-       hw->isLiveSnapshot(), hw->isZSLMode(), hw->isHDRMode());
-
-    // Check for Retro-active Frames
-    if ((hw->mParameters.getNumOfRetroSnapshots() > 0) &&
-        !hw->isLiveSnapshot() && hw->isZSLMode() &&
-        !hw->isHDRMode() && !hw->isLongshotEnabled()) {
-        // Set Retro Picture Mode
-        hw->setRetroPicture(1);
-        hw->m_bLedAfAecLock = 0;
-        CDBG_HIGH("%s: [ZSL Retro] mode", __func__);
-
-        /* Call take Picture for total number of snapshots required.
-             This includes the number of retro frames and normal frames */
-        ret = hw->processAPI(QCAMERA_SM_EVT_TAKE_PICTURE, NULL);
-        if (ret == NO_ERROR) {
-          // Wait for retro frames, before calling prepare snapshot
-          CDBG_HIGH("%s:[ZSL Retro] Wait for Retro frames to be done", __func__);
-          hw->waitAPIResult(QCAMERA_SM_EVT_TAKE_PICTURE, &apiResult);
-            ret = apiResult.status;
-        }
-
-
-        // Start Preparing for normal Frames
-        CDBG_HIGH("%s: [ZSL Retro]  Start Prepare Snapshot", __func__);
-        /* Prepare snapshot in case LED needs to be flashed */
+    /* Prepare snapshot in case LED needs to be flashed */
+    if (hw->mFlashNeeded == 1 || hw->mParameters.isChromaFlashEnabled()) {
         ret = hw->processAPI(QCAMERA_SM_EVT_PREPARE_SNAPSHOT, NULL);
         if (ret == NO_ERROR) {
             hw->waitAPIResult(QCAMERA_SM_EVT_PREPARE_SNAPSHOT, &apiResult);
             ret = apiResult.status;
-            CDBG_HIGH("%s: [ZSL Retro] Prep Snapshot done", __func__);
         }
     }
-    else {
-        hw->setRetroPicture(0);
-        CDBG_HIGH("%s: [ZSL Retro] Normal Pic Taking Mode", __func__);
 
-        CDBG_HIGH("%s: [ZSL Retro] Start Prepare Snapshot", __func__);
-        /* Prepare snapshot in case LED needs to be flashed */
-        if (hw->mFlashNeeded == 1 || hw->mParameters.isChromaFlashEnabled()) {
-            // Start Preparing for normal Frames
-            CDBG_HIGH("%s: [ZSL Retro]  Start Prepare Snapshot", __func__);
-            /* Prepare snapshot in case LED needs to be flashed */
-            ret = hw->processAPI(QCAMERA_SM_EVT_PREPARE_SNAPSHOT, NULL);
-            if (ret == NO_ERROR) {
-              hw->waitAPIResult(QCAMERA_SM_EVT_PREPARE_SNAPSHOT, &apiResult);
-                ret = apiResult.status;
-                CDBG_HIGH("%s: [ZSL Retro] Prep Snapshot done", __func__);
+    /* Regardless what the result value for prepare_snapshot,
+     * go ahead with capture anyway. Just like the way autofocus
+     * is handled in capture case. */
 
-            }
-        }
-        /* Regardless what the result value for prepare_snapshot,
-         * go ahead with capture anyway. Just like the way autofocus
-         * is handled in capture case. */
-        /* capture */
-        CDBG_HIGH("%s: [ZSL Retro] Capturing normal frames", __func__);
-        ret = hw->processAPI(QCAMERA_SM_EVT_TAKE_PICTURE, NULL);
-        if (ret == NO_ERROR) {
-          hw->waitAPIResult(QCAMERA_SM_EVT_TAKE_PICTURE, &apiResult);
-            ret = apiResult.status;
-        }
+    /* capture */
+    ret = hw->processAPI(QCAMERA_SM_EVT_TAKE_PICTURE, NULL);
+    if (ret == NO_ERROR) {
+        hw->waitAPIResult(QCAMERA_SM_EVT_TAKE_PICTURE, &apiResult);
+        ret = apiResult.status;
     }
+
     hw->unlockAPI();
     CDBG_HIGH("[KPI Perf] %s: X", __func__);
     return ret;
@@ -2514,18 +2465,8 @@ int32_t QCamera2HardwareInterface::startBracketing(
 int QCamera2HardwareInterface::takePicture()
 {
     int rc = NO_ERROR;
-
-    // Get total number for snapshots (retro + regular)
     uint8_t numSnapshots = mParameters.getNumOfSnapshots();
-    // Get number of retro-active snapshots
-    uint8_t numRetroSnapshots = mParameters.getNumOfRetroSnapshots();
-    CDBG_HIGH("%s: E", __func__);
 
-    // Check if retro-active snapshots are not enabled
-    if (!isRetroPicture() || !mParameters.isZSLMode()) {
-      numRetroSnapshots = 0;
-      CDBG_HIGH("%s: [ZSL Retro] Reset retro snaphot count to zero", __func__);
-    }
     if (mParameters.isUbiFocusEnabled() ||
             mParameters.isOptiZoomEnabled() ||
             mParameters.isHDREnabled() ||
@@ -2536,10 +2477,10 @@ int QCamera2HardwareInterface::takePicture()
             numSnapshots = mParameters.getBurstCountForBracketing();
         }
     }
-    CDBG_HIGH("%s: [ZSL Retro] numSnapshots = %d, numRetroSnapshots = %d",
-          __func__, numSnapshots, numRetroSnapshots);
+    ALOGE("%s: numSnapshot = %d",__func__, numSnapshots);
 
     getOrientation();
+    ALOGD("%s: E", __func__);
     if (mParameters.isZSLMode()) {
         QCameraPicChannel *pZSLChannel =
             (QCameraPicChannel *)m_channels[QCAMERA_CH_TYPE_ZSL];
@@ -2560,14 +2501,16 @@ int QCamera2HardwareInterface::takePicture()
                     return rc;
                 }
             }
+
             if ( mLongshotEnabled ) {
                 mCameraHandle->ops->start_zsl_snapshot(
                         mCameraHandle->camera_handle,
                         pZSLChannel->getMyHandle());
             }
-            rc = pZSLChannel->takePicture(numSnapshots, numRetroSnapshots);
+            rc = pZSLChannel->takePicture(numSnapshots);
+
             if (rc != NO_ERROR) {
-                ALOGE("%s: cannot take ZSL picture, stop pproc", __func__);
+                ALOGE("%s: cannot take ZSL picture", __func__);
                 m_postprocessor.stop();
                 return rc;
             }
@@ -2770,7 +2713,7 @@ int32_t QCamera2HardwareInterface::longShot()
     }
 
     if (NULL != pChannel) {
-        rc = pChannel->takePicture(numSnapshots, 0);
+        rc = pChannel->takePicture(numSnapshots);
     } else {
         ALOGE(" %s : Capture channel not initialized!", __func__);
         rc = NO_INIT;
@@ -3608,12 +3551,7 @@ int32_t QCamera2HardwareInterface::processPrepSnapshotDoneEvent(
 
     if (m_channels[QCAMERA_CH_TYPE_ZSL] &&
         prep_snapshot_state == NEED_FUTURE_FRAME) {
-        CDBG_HIGH("%s: already handled in mm-camera-intf, no ops here", __func__);
-        if (isRetroPicture()) {
-            mParameters.setAecLock("true");
-            mParameters.commitParameters();
-            m_bLedAfAecLock = TRUE;
-        }
+        ALOGD("%s: already handled in mm-camera-intf, no ops here", __func__);
     }
     return ret;
 }
