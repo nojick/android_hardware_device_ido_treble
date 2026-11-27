@@ -325,7 +325,6 @@ private:
 
     bool isCaptureShutterEnabled();
     bool needDebugFps();
-    bool isRegularCapture();
     bool isCACEnabled();
     bool is4k2kResolution(cam_dimension_t* resolution);
     bool isAFRunning();
@@ -372,7 +371,7 @@ private:
     int32_t addCaptureChannel();
     int32_t addRawChannel();
     int32_t addMetaDataChannel();
-    QCameraReprocessChannel *addReprocChannel(QCameraChannel *pInputChannel);
+    QCameraReprocessChannel *addOnlineReprocChannel(QCameraChannel *pInputChannel);
     QCameraReprocessChannel *addOfflineReprocChannel(
                                                 cam_pp_offline_src_config_t &img_config,
                                                 cam_pp_feature_config_t &pp_feature,
