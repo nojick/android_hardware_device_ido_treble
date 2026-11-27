@@ -217,7 +217,6 @@ private:
         int32_t request_id;
         List<RequestedBufferInfo> buffers;
         int blob_request;
-        int input_buffer_present;
     } PendingRequestInfo;
     typedef struct {
         uint32_t frame_number;
