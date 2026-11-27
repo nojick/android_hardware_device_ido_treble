@@ -137,11 +137,9 @@ public:
 
     int setFrameParameters(camera3_capture_request_t *request, uint32_t streamTypeMask);
     int translateMetadataToParameters(const camera3_capture_request_t *request);
-    camera_metadata_t* translateCbMetadataToResultMetadata
-                                (metadata_buffer_t *metadata, nsecs_t timestamp,
-                                 int32_t request_id, int32_t BlobRequest,
-                                 jpeg_settings_t* inputjpegsettings,
-                                 uint32_t frameNumber);
+    camera_metadata_t* translateCbMetadataToResultMetadata(metadata_buffer_t *metadata,
+                            nsecs_t timestamp, int32_t request_id, int32_t BlobRequest,
+                            jpeg_settings_t* InputJpegSettings);
     int getJpegSettings(const camera_metadata_t *settings);
     int initParameters();
     void deinitParameters();
@@ -178,15 +176,11 @@ private:
 
     void deriveMinFrameDuration();
     int64_t getMinFrameDuration(const camera3_capture_request_t *request);
+
     void handleMetadataWithLock(mm_camera_super_buf_t *metadata_buf);
     void handleBufferWithLock(camera3_stream_buffer_t *buffer,
         uint32_t frame_number);
     void unblockRequestIfNecessary();
-    void dumpMetadataToFile(tuning_params_t &meta,
-                            uint32_t &dumpFrameCount,
-                            int32_t enabled,
-                            const char *type,
-                            uint32_t frameNumber);
     static void getLogLevel();
 public:
     cam_dimension_t calcMaxJpegDim();
@@ -284,8 +278,6 @@ private:
 #ifdef HAS_MULTIMEDIA_HINTS
     bool mHdrHint;
 #endif
-
-    uint32_t mMetaFrameCount;
 
     static const QCameraMap EFFECT_MODES_MAP[];
     static const QCameraMap WHITE_BALANCE_MODES_MAP[];
