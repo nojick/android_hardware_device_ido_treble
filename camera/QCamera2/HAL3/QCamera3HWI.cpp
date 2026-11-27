@@ -189,7 +189,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId)
       mMinRawFrameDuration(0),
       mRawDump(0),
       m_pPowerModule(NULL),
-      mHdrHint(false),
+      mHdrHint(false)
 {
     getLogLevel();
     mCameraDevice.common.tag = HARDWARE_DEVICE_TAG;
