@@ -100,8 +100,7 @@ public:
     static int flush(const struct camera3_device *);
     static int close_camera_device(struct hw_device_t* device);
 public:
-    QCamera3HardwareInterface(int cameraId,
-            const camera_module_callbacks_t *callbacks);
+    QCamera3HardwareInterface(int cameraId);
     virtual ~QCamera3HardwareInterface();
     int openCamera(struct hw_device_t **hw_device);
     int getMetadata(int type);
@@ -287,7 +286,6 @@ private:
 #endif
 
     uint32_t mMetaFrameCount;
-    const camera_module_callbacks_t *mCallbacks;
 
     static const QCameraMap EFFECT_MODES_MAP[];
     static const QCameraMap WHITE_BALANCE_MODES_MAP[];

@@ -170,8 +170,7 @@ int QCamera3HardwareInterface::kMaxInFlight = 5;
  *
  * RETURN     : none
  *==========================================================================*/
-QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
-                        const camera_module_callbacks_t *callbacks)
+QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId)
     : mCameraId(cameraId),
       mCameraHandle(NULL),
       mCameraOpened(false),
@@ -192,8 +191,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
       mRawDump(0),
       m_pPowerModule(NULL),
       mHdrHint(false),
-      mMetaFrameCount(0),
-      mCallbacks(callbacks)
+      mMetaFrameCount(0)
 {
     getLogLevel();
     mCameraDevice.common.tag = HARDWARE_DEVICE_TAG;
