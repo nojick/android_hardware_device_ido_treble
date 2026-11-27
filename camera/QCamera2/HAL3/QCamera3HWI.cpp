@@ -157,7 +157,6 @@ camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
     .reserved                           = {0},
 };
 
-int QCamera3HardwareInterface::kMaxInFlight = 5;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -1077,7 +1076,6 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
         mCallbackOps->notify(mCallbackOps, &notify_msg);
         CDBG("%s: notify frame_number = %d, capture_time = %lld", __func__,
                 i->frame_number, capture_time);
-        mPendingRequest--;
 
         // Check whether any stream buffer corresponding to this is dropped or not
         // If dropped, then send the ERROR_BUFFER for the corresponding stream
@@ -1304,6 +1302,7 @@ void QCamera3HardwareInterface::handleBufferWithLock(
             }
         }
         mCallbackOps->process_capture_result(mCallbackOps, &result);
+        unblockRequestIfNecessary();
     } else {
         for (List<RequestedBufferInfo>::iterator j = i->buffers.begin();
                 j != i->buffers.end(); j++) {
@@ -1346,6 +1345,7 @@ void QCamera3HardwareInterface::unblockRequestIfNecessary()
     }
     if (!max_buffers_dequeued) {
         // Unblock process_capture_request
+        mPendingRequest = 0;
         pthread_cond_signal(&mRequestCond);
     }
 }
@@ -1667,23 +1667,23 @@ int QCamera3HardwareInterface::processCaptureRequest(
       ts.tv_sec += 5;
     }
     //Block on conditional variable
-    mPendingRequest++;
-    do {
-        if (!isValidTimeout) {
-            CDBG("%s: Blocking on conditional wait", __func__);
-            pthread_cond_wait(&mRequestCond, &mMutex);
+    mPendingRequest = 1;
+    while (mPendingRequest == 1) {
+      if (!isValidTimeout) {
+        ALOGV("%s: Blocking on conditional wait", __func__);
+        pthread_cond_wait(&mRequestCond, &mMutex);
+      }
+      else {
+        ALOGV("%s: Blocking on timed conditional wait", __func__);
+        rc = pthread_cond_timedwait(&mRequestCond, &mMutex, &ts);
+        if (rc == ETIMEDOUT) {
+          rc = -ENODEV;
+          ALOGE("%s: Unblocked on timeout!!!!", __func__);
+          break;
         }
-        else {
-            CDBG("%s: Blocking on timed conditional wait", __func__);
-            rc = pthread_cond_timedwait(&mRequestCond, &mMutex, &ts);
-            if (rc == ETIMEDOUT) {
-                rc = -ENODEV;
-                ALOGE("%s: Unblocked on timeout!!!!", __func__);
-                break;
-            }
-        }
-        CDBG("%s: Unblocked", __func__);
-    }while (mPendingRequest >= kMaxInFlight);
+      }
+      ALOGV("%s: Unblocked", __func__);
+    }
 
     pthread_mutex_unlock(&mMutex);
 
