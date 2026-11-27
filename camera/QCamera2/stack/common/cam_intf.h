@@ -296,6 +296,7 @@ typedef struct{
     uint8_t scale_picture_sizes_cnt;
     cam_dimension_t scale_picture_sizes[MAX_SCALE_SIZES_CNT];
 
+    /* этот параметр не используется, но он есть в ветке хала msm8916. Поэтому оставляем что-бы не было смещения*/
     uint8_t flash_available;
 
     cam_rational_type_t base_gain_factor;    /* sensor base gain factor */
