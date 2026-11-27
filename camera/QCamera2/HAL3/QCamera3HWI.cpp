@@ -1772,64 +1772,13 @@ void QCamera3HardwareInterface::getMetadataVendorTagOps(
  *
  * RETURN     :
  *==========================================================================*/
-void QCamera3HardwareInterface::dump(int fd)
+void QCamera3HardwareInterface::dump(int /*fd*/)
 {
+    /*Enable lock when we implement this function*/
+    /*
     pthread_mutex_lock(&mMutex);
-    dprintf(fd, "\n Camera HAL3 information Begin \n");
-
-    dprintf(fd, "\nNumber of pending requests: %d \n",
-        mPendingRequestsList.size());
-    dprintf(fd, "-------+-------------------+-------------+----------+---------------------\n");
-    dprintf(fd, " Frame | Number of Buffers |   Req Id:   | Blob Req | Input buffer present\n");
-    dprintf(fd, "-------+-------------------+-------------+----------+---------------------\n");
-    for(List<PendingRequestInfo>::iterator i = mPendingRequestsList.begin();
-        i != mPendingRequestsList.end(); i++) {
-        dprintf(fd, " %5d | %17d | %11d | %8d | %19d \n",
-        i->frame_number, i->num_buffers, i->request_id, i->blob_request,
-        i->input_buffer_present);
-    }
-//это удалено в другом коммите Camera3: HAL refactoring
-    dprintf(fd, "-------+-------------------+-------------+----------+---------------------\n");
-
-    dprintf(fd, "\nStored metadata list size: %d \n",
-                mStoredMetadataList.size());
-    dprintf(fd, "-------+----------+------------------\n");
-    dprintf(fd, " Frame | MD ch id | MD number of bufs\n");
-    dprintf(fd, "-------+----------+------------------\n");
-    for(List<MetadataBufferInfo>::iterator i = mStoredMetadataList.begin();
-        i != mStoredMetadataList.end(); i++) {
-        dprintf(fd, " %5d | %8d | %16d \n",
-        i->frame_number, i->meta_buf->ch_id, i->meta_buf->num_bufs);
-    }
-    dprintf(fd, "-------+----------+------------------\n");
-// Camera3: HAL refactoring
-    dprintf(fd, "\nPending buffer map: Number of buffers: %d\n",
-                mPendingBuffersMap.num_buffers);
-    dprintf(fd, "-------+-------------\n");
-    dprintf(fd, " Frame | Stream type \n");
-    dprintf(fd, "-------+-------------\n");
-    for(List<PendingBufferInfo>::iterator i =
-        mPendingBuffersMap.mPendingBufferList.begin();
-        i != mPendingBuffersMap.mPendingBufferList.end(); i++) {
-        dprintf(fd, " %5d | %11d \n",
-            i->frame_number, i->stream->stream_type);
-    }
-    dprintf(fd, "-------+-------------\n");
-
-    dprintf(fd, "\nPending frame drop list: %d\n",
-        mPendingFrameDropList.size());
-    dprintf(fd, "-------+-----------\n");
-    dprintf(fd, " Frame | Stream ID \n");
-    dprintf(fd, "-------+-----------\n");
-    for(List<PendingFrameDropInfo>::iterator i = mPendingFrameDropList.begin();
-        i != mPendingFrameDropList.end(); i++) {
-        dprintf(fd, " %5d | %9d \n",
-            i->frame_number, i->stream_ID);
-    }
-    dprintf(fd, "-------+-----------\n");
-
-    dprintf(fd, "\n Camera HAL3 information End \n");
     pthread_mutex_unlock(&mMutex);
+    */
     return;
 }
 
