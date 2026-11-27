@@ -1270,16 +1270,16 @@ int QCamera3HardwareInterface::processCaptureRequest(
                     pInputBuffer =
                         inputChannel->getInternalFormatBuffer(
                                 request->input_buffer->buffer);
-                    CDBG_HIGH("%s: Input buffer dump",__func__);
-                    CDBG_HIGH("Stream id: %d", pInputBuffer->stream_id);
-                    CDBG_HIGH("streamtype:%d", pInputBuffer->stream_type);
-                    CDBG_HIGH("frame len:%d", pInputBuffer->frame_len);
-                    CDBG_HIGH("Handle:%p", request->input_buffer->buffer);
+                    ALOGD("%s: Input buffer dump",__func__);
+                    ALOGD("Stream id: %d", pInputBuffer->stream_id);
+                    ALOGD("streamtype:%d", pInputBuffer->stream_type);
+                    ALOGD("frame len:%d", pInputBuffer->frame_len);
                     //TODO: need to get corresponding metadata and send it to pproc
                     for (List<MetadataBufferInfo>::iterator m = mStoredMetadataList.begin();
                          m != mStoredMetadataList.end(); m++) {
                         if (m->zsl_buf_hdl == request->input_buffer->buffer) {
                             reproc_meta.meta_buf = m->meta_buf;
+                            m = mStoredMetadataList.erase(m);
                             queueMetadata = 1;
                             break;
                         }
@@ -1289,7 +1289,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
             rc = channel->request(output.buffer, frameNumber, mJpegSettings,
                             pInputBuffer,(QCamera3Channel*)inputChannel);
             if (queueMetadata) {
-                mPictureChannel->queueMetadata(reproc_meta.meta_buf,mMetadataChannel,false);
+                mPictureChannel->queueMetadata(reproc_meta.meta_buf);
             }
             // Notify RAW when we receive a BLOB request and RAW setprop is set
             if (mRawDump)
@@ -1555,7 +1555,7 @@ void QCamera3HardwareInterface::captureResultCb(mm_camera_super_buf_t *metadata_
                                 j != i->buffers.end(); j++){
                               if (j->stream->stream_type == CAMERA3_STREAM_OUTPUT &&
                                   j->stream->format == HAL_PIXEL_FORMAT_BLOB) {
-                                 mPictureChannel->queueMetadata(metadata_buf,mMetadataChannel,true);
+                                 mPictureChannel->queueMetadata(metadata_buf);
                                  break;
                               }
                          }
@@ -1567,7 +1567,7 @@ void QCamera3HardwareInterface::captureResultCb(mm_camera_super_buf_t *metadata_
                    }
                } else if (!mIsZslMode && i->blob_request) {
                    //If it is a blob request then send the metadata to the picture channel
-                   mPictureChannel->queueMetadata(metadata_buf,mMetadataChannel,true);
+                   mPictureChannel->queueMetadata(metadata_buf);
                } else {
                    // Return metadata buffer
                    mMetadataChannel->bufDone(metadata_buf);
