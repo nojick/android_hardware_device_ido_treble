@@ -1074,7 +1074,6 @@ typedef enum {
     CAM_INTF_PARM_SET_PP_COMMAND,
     CAM_INTF_PARM_TINTLESS,
     CAM_INTF_PARM_LONGSHOT_ENABLE,
-    CAM_INTF_PARM_RDI_MODE,
 
     /* stream based parameters */
     CAM_INTF_PARM_DO_REPROCESS,
