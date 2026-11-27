@@ -1722,29 +1722,29 @@ int32_t mm_channel_handle_metadata(
             queue->expected_frame_id =
                 metadata->good_frame_idx_range.min_frame_idx;
         } else if(ch_obj->need3ABracketing &&
-                   !is_good_frame_idx_range_valid) {
+                   !metadata->is_good_frame_idx_range_valid) {
                /* Flush unwanted frames */
                mm_channel_superbuf_flush_matched(ch_obj, queue);
         }
         if (ch_obj->isFlashBracketingEnabled &&
-            is_good_frame_idx_range_valid) {
+            metadata->is_good_frame_idx_range_valid) {
             /* Flash bracketing needs two frames, with & without led flash.
             * in valid range min frame is with led flash and max frame is
             * without led flash */
             queue->expected_frame_id =
-                good_frame_idx_range.min_frame_idx;
+                metadata->good_frame_idx_range.min_frame_idx;
             /* max frame is without led flash */
             queue->expected_frame_id_without_led =
-                good_frame_idx_range.max_frame_idx;
-        } else if (is_good_frame_idx_range_valid) {
-             if (good_frame_idx_range.min_frame_idx >
+                metadata->good_frame_idx_range.max_frame_idx;
+        } else if (metadata->is_good_frame_idx_range_valid) {
+             if (metadata->good_frame_idx_range.min_frame_idx >
                  queue->expected_frame_id) {
                  CDBG_HIGH("%s: min_frame_idx %d is greater than expected_frame_id %d",
-                     __func__, good_frame_idx_range.min_frame_idx,
+                     __func__, metadata->good_frame_idx_range.min_frame_idx,
                      queue->expected_frame_id);
              }
              queue->expected_frame_id =
-                 good_frame_idx_range.min_frame_idx;
+                 metadata->good_frame_idx_range.min_frame_idx;
              ch_obj->need3ABracketing = FALSE;
         }
     }
