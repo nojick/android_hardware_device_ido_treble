@@ -628,7 +628,6 @@ typedef union {
          GET_SIZE(CAM_INTF_META_TONEMAP_CURVES,           cam_rgb_tonemap_curves) + \
          GET_SIZE(CAM_INTF_META_TONEMAP_MODE,             uint8_t) + \
          GET_SIZE(CAM_INTF_META_FLASH_MODE,               uint8_t) + \
-         GET_SIZE(CAM_INTF_META_STREAM_ID,                cam_stream_ID_t) + \
          GET_SIZE(CAM_INTF_PARM_STATS_DEBUG_MASK,         uint32_t) + \
          GET_SIZE(CAM_INTF_PARM_FOCUS_BRACKETING,         cam_af_bracketing_t) + \
          GET_SIZE(CAM_INTF_PARM_FLASH_BRACKETING,         cam_flash_bracketing_t)+\
