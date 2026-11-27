@@ -518,9 +518,6 @@ typedef union {
     INCLUDE(CAM_INTF_META_STATS_FACEDETECT_MODE,    uint8_t,                     1);
     INCLUDE(CAM_INTF_META_STATS_HISTOGRAM_MODE,     uint8_t,                     1);
     INCLUDE(CAM_INTF_META_STATS_SHARPNESS_MAP_MODE, uint8_t,                     1);
-    INCLUDE(CAM_INTF_META_TONEMAP_CURVE_BLUE,       cam_tonemap_curve_t,         1);
-    INCLUDE(CAM_INTF_META_TONEMAP_CURVE_GREEN,      cam_tonemap_curve_t,         1);
-    INCLUDE(CAM_INTF_META_TONEMAP_CURVE_RED,        cam_tonemap_curve_t,         1);
     INCLUDE(CAM_INTF_META_TONEMAP_MODE,             uint8_t,                     1);
     INCLUDE(CAM_INTF_META_FLASH_MODE,               uint8_t,                     1);
     INCLUDE(CAM_INTF_META_STREAM_TYPE_MASK,         uint32_t,                    1);
@@ -589,7 +586,6 @@ typedef union {
          GET_SIZE(CAM_INTF_META_STREAM_INFO,              cam_stream_size_info_t) + \
          GET_SIZE(CAM_INTF_META_COLOR_CORRECT_MODE,       uint8_t) + \
          GET_SIZE(CAM_INTF_META_COLOR_CORRECT_TRANSFORM,  cam_color_correct_matrix_t) + \
-         GET_SIZE(CAM_INTF_META_COLOR_CORRECT_GAINS,      cam_color_correct_gains_t) + \
          GET_SIZE(CAM_INTF_META_AEC_MODE,                 uint8_t) + \
          GET_SIZE(CAM_INTF_META_AEC_ROI,                  cam_area_t) + \
          GET_SIZE(CAM_INTF_META_AEC_PRECAPTURE_TRIGGER,   cam_trigger_t) + \
@@ -600,7 +596,6 @@ typedef union {
          GET_SIZE(CAM_INTF_META_CAPTURE_INTENT,           uint8_t) + \
          GET_SIZE(CAM_INTF_META_MODE,                     uint8_t) + \
          GET_SIZE(CAM_INTF_META_DEMOSAIC,                 int32_t) + \
-         GET_SIZE(CAM_INTF_META_EDGE_MODE,                cam_edge_application_t) + \
          GET_SIZE(CAM_INTF_META_SHARPNESS_STRENGTH,       int32_t) + \
          GET_SIZE(CAM_INTF_META_FLASH_POWER,              uint8_t) + \
          GET_SIZE(CAM_INTF_META_FLASH_FIRING_TIME,        int64_t) + \
@@ -624,7 +619,6 @@ typedef union {
          GET_SIZE(CAM_INTF_META_STATS_FACEDETECT_MODE,    uint8_t) + \
          GET_SIZE(CAM_INTF_META_STATS_HISTOGRAM_MODE,     uint8_t) + \
          GET_SIZE(CAM_INTF_META_STATS_SHARPNESS_MAP_MODE, uint8_t) + \
-         GET_SIZE(CAM_INTF_META_TONEMAP_CURVES,           cam_rgb_tonemap_curves) + \
          GET_SIZE(CAM_INTF_META_TONEMAP_MODE,             uint8_t) + \
          GET_SIZE(CAM_INTF_META_FLASH_MODE,               uint8_t) + \
          GET_SIZE(CAM_INTF_PARM_STATS_DEBUG_MASK,         uint32_t) + \
