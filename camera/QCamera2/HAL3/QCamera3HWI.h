@@ -136,7 +136,7 @@ public:
     void dump(int fd);
     int flush();
 
-    int setFrameParameters(camera3_capture_request_t *request, cam_stream_ID_t streamID);
+    int setFrameParameters(camera3_capture_request_t *request, uint32_t streamTypeMask);
     int translateMetadataToParameters(const camera3_capture_request_t *request);
     camera_metadata_t* translateCbMetadataToResultMetadata(metadata_buffer_t *metadata,
                             nsecs_t timestamp, int32_t request_id, int32_t BlobRequest,
@@ -233,7 +233,7 @@ private:
     } PendingRequestInfo;
     typedef struct {
         uint32_t frame_number;
-        uint32_t stream_ID;
+        uint32_t stream_type_mask;;
     } PendingFrameDropInfo;
     /*Data structure to store metadata information*/
     typedef struct {
