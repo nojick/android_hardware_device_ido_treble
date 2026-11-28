@@ -243,7 +243,7 @@ QCameraStream::QCameraStream(QCameraAllocator &allocator,
         m_bActive(false),
         mDynBufAlloc(false),
         mBufAllocPid(0),
-        mDefferedAllocation(deffered)
+        mDefferedAllocation(deffered),
         wait_for_cond(false)
 {
     mMemVtbl.user_data = this;
