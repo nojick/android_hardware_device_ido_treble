@@ -1299,12 +1299,8 @@ void QCamera2HardwareInterface::dumpMetadataToFile(QCameraStream *stream,
             struct tm * timeinfo;
             time (&current_time);
             timeinfo = localtime (&current_time);
-<<<<<<< HEAD:camera/QCamera2/HAL/QCamera2HWICallbacks.cpp
-            strftime (timeBuf, sizeof(timeBuf),"/data/vendor/qcam/%Y%m%d%H%M%S", timeinfo);
-=======
             if (timeinfo != NULL)
-                strftime (timeBuf, sizeof(timeBuf),"/data/%Y%m%d%H%M%S", timeinfo);
->>>>>>> 30654f4a4 (camera: Null pointer checks for Klockwork issues):QCamera2/HAL/QCamera2HWICallbacks.cpp
+                strftime (timeBuf, sizeof(timeBuf),"/data/vendor/qcam/%Y%m%d%H%M%S", timeinfo);
             String8 filePath(timeBuf);
             snprintf(buf, sizeof(buf), "%dm_%s_%d.bin",
                                          mDumpFrmCnt,type,frame->frame_idx);
@@ -1417,12 +1413,8 @@ void QCamera2HardwareInterface::dumpFrameToFile(QCameraStream *stream,
                     memset(&offset, 0, sizeof(cam_frame_len_offset_t));
                     stream->getFrameOffset(offset);
 
-<<<<<<< HEAD:camera/QCamera2/HAL/QCamera2HWICallbacks.cpp
-                    strftime (timeBuf, sizeof(timeBuf),"/data/vendor/qcam/%Y%m%d%H%M%S", timeinfo);
-=======
                     if (timeinfo != NULL)
-                        strftime (timeBuf, sizeof(timeBuf),"/data/%Y%m%d%H%M%S", timeinfo);
->>>>>>> 30654f4a4 (camera: Null pointer checks for Klockwork issues):QCamera2/HAL/QCamera2HWICallbacks.cpp
+                        strftime (timeBuf, sizeof(timeBuf),"/data/vendor/qcam/%Y%m%d%H%M%S", timeinfo);
                     String8 filePath(timeBuf);
                     switch (dump_type) {
                     case QCAMERA_DUMP_FRM_PREVIEW:
