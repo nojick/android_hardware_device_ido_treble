@@ -2436,17 +2436,18 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                       size);
     size = 0;
     int32_t avail_sensitivities[CAM_ISO_MODE_MAX];
-    for (int i = 0; i < gCamCapability[cameraId]->supported_iso_modes_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_iso_modes_cnt; i++) {
         int32_t sensitivity = getSensorSensitivity(gCamCapability[cameraId]->supported_iso_modes[i]);
         if (sensitivity != -1) {
             avail_sensitivities[size] = sensitivity;
             size++;
         }
     }
+    /*
     staticInfo.update(ANDROID_SENSOR_INFO_AVAILABLE_SENSITIVITIES,
                       avail_sensitivities,
                       size);
-
+*/
     gStaticMetadata[cameraId] = staticInfo.release();
     return rc;
 }
