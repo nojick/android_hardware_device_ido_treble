@@ -292,9 +292,6 @@ typedef struct{
     /*Autoexposure modes for camera 3 api*/
     size_t supported_ae_modes_cnt;
     cam_ae_mode_type supported_ae_modes[CAM_AE_MODE_MAX];
-    int32_t max_analog_sensitivity;
-    int32_t processed_min_duration;
-    int32_t jpeg_min_duration;
 
     /* picture sizes need scale*/
     size_t scale_picture_sizes_cnt;
