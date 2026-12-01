@@ -135,8 +135,8 @@ public:
     void dump(int fd);
     int flush();
 
-    int setFrameParameters(camera3_capture_request_t *request, uint32_t streamTypeMask);
-    int translateMetadataToParameters(const camera3_capture_request_t *request);
+    int setFrameParameters(int frame_id, const camera_metadata_t *settings, uint32_t streamTypeMask);
+    int translateMetadataToParameters(const camera_metadata_t *settings);
     camera_metadata_t* translateCbMetadataToResultMetadata(metadata_buffer_t *metadata,
                             nsecs_t timestamp, int32_t request_id);
     int getJpegSettings(const camera_metadata_t *settings);
@@ -173,8 +173,6 @@ private:
 
     int validateCaptureRequest(camera3_capture_request_t *request);
 
-    void deriveMinFrameDuration();
-    int64_t getMinFrameDuration(const camera3_capture_request_t *request);
     static void getLogLevel();
 public:
     cam_dimension_t calcMaxJpegDim();
@@ -241,9 +239,6 @@ private:
     List<stream_info_t*> mStreamInfo;
     bool mIsZslMode;
 
-    int64_t mMinProcessedFrameDuration;
-    int64_t mMinJpegFrameDuration;
-    int64_t mMinRawFrameDuration;
     bool mRawDump;
     power_module_t *m_pPowerModule;   // power module
 
