@@ -966,7 +966,7 @@ void QCamera3HardwareInterface::deriveMinFrameDuration()
 
     //Find minimum durations for processed, jpeg, and raw
     mMinRawFrameDuration = gCamCapability[mCameraId]->raw_min_duration;
-    for (int i = 0; i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt; i++) {
         if (maxProcessedDimension ==
             gCamCapability[mCameraId]->picture_sizes_tbl[i].width *
             gCamCapability[mCameraId]->picture_sizes_tbl[i].height) {
@@ -2148,7 +2148,7 @@ int QCamera3HardwareInterface::calcMaxJpegSize(uint8_t camera_id)
 {
     int32_t max_jpeg_size = 0;
     int temp_width, temp_height;
-    for (int i = 0; i < gCamCapability[camera_id]->picture_sizes_tbl_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[camera_id]->picture_sizes_tbl_cnt; i++) {
         temp_width = gCamCapability[camera_id]->picture_sizes_tbl[i].width;
         temp_height = gCamCapability[camera_id]->picture_sizes_tbl[i].height;
         if (temp_width * temp_height > max_jpeg_size ) {
@@ -2176,7 +2176,7 @@ cam_dimension_t QCamera3HardwareInterface::calcMaxJpegDim()
     max_jpeg_dim.height = 0;
     curr_jpeg_dim.width = 0;
     curr_jpeg_dim.height = 0;
-    for (int i = 0; i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt; i++) {
         curr_jpeg_dim.width = gCamCapability[mCameraId]->picture_sizes_tbl[i].width;
         curr_jpeg_dim.height = gCamCapability[mCameraId]->picture_sizes_tbl[i].height;
         if (curr_jpeg_dim.width * curr_jpeg_dim.height >
@@ -2404,7 +2404,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_effects[CAM_EFFECT_MODE_MAX];
     int32_t size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_effects_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_effects_cnt; i++) {
         int val = lookupFwkName(EFFECT_MODES_MAP,
                                    sizeof(EFFECT_MODES_MAP)/sizeof(EFFECT_MODES_MAP[0]),
                                    gCamCapability[cameraId]->supported_effects[i]);
@@ -2420,7 +2420,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     uint8_t avail_scene_modes[CAM_SCENE_MODE_MAX];
     uint8_t supported_indexes[CAM_SCENE_MODE_MAX];
     int32_t supported_scene_modes_cnt = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_scene_modes_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_scene_modes_cnt; i++) {
         int val = lookupFwkName(SCENE_MODES_MAP,
                                 sizeof(SCENE_MODES_MAP)/sizeof(SCENE_MODES_MAP[0]),
                                 gCamCapability[cameraId]->supported_scene_modes[i]);
@@ -2447,7 +2447,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_antibanding_modes[CAM_ANTIBANDING_MODE_MAX];
     size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_antibandings_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_antibandings_cnt; i++) {
         int val = lookupFwkName(ANTIBANDING_MODES_MAP,
                                  sizeof(ANTIBANDING_MODES_MAP)/sizeof(ANTIBANDING_MODES_MAP[0]),
                                  gCamCapability[cameraId]->supported_antibandings[i]);
@@ -2463,7 +2463,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_af_modes[CAM_FOCUS_MODE_MAX];
     size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_focus_modes_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_focus_modes_cnt; i++) {
         int val = lookupFwkName(FOCUS_MODES_MAP,
                                 sizeof(FOCUS_MODES_MAP)/sizeof(FOCUS_MODES_MAP[0]),
                                 gCamCapability[cameraId]->supported_focus_modes[i]);
@@ -2478,7 +2478,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_awb_modes[CAM_WB_MODE_MAX];
     size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_white_balances_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_white_balances_cnt; i++) {
         int8_t val = lookupFwkName(WHITE_BALANCE_MODES_MAP,
                                     sizeof(WHITE_BALANCE_MODES_MAP)/sizeof(WHITE_BALANCE_MODES_MAP[0]),
                                     gCamCapability[cameraId]->supported_white_balances[i]);
@@ -2493,7 +2493,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_flash_modes[CAM_FLASH_MODE_MAX];
     size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_flash_modes_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_flash_modes_cnt; i++) {
         int val = lookupFwkName(FLASH_MODES_MAP,
                                 sizeof(FLASH_MODES_MAP)/sizeof(FLASH_MODES_MAP[0]),
                                 gCamCapability[cameraId]->supported_flash_modes[i]);
@@ -2516,7 +2516,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
 
     uint8_t avail_ae_modes[5];
     size = 0;
-    for (int i = 0; i < gCamCapability[cameraId]->supported_ae_modes_cnt; i++) {
+    for (size_t i = 0; i < gCamCapability[cameraId]->supported_ae_modes_cnt; i++) {
         avail_ae_modes[i] = gCamCapability[cameraId]->supported_ae_modes[i];
         size++;
     }
@@ -2613,7 +2613,7 @@ void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* ov
                                  sizeof(WHITE_BALANCE_MODES_MAP)/sizeof(WHITE_BALANCE_MODES_MAP[0]),
                                                     overridesTable[index].awb_mode);
         focus_override = (uint8_t)overridesTable[index].af_mode;
-        for (int k = 0; k < gCamCapability[camera_id]->supported_focus_modes_cnt; k++) {
+        for (size_t k = 0; k < gCamCapability[camera_id]->supported_focus_modes_cnt; k++) {
            if (gCamCapability[camera_id]->supported_focus_modes[k] == focus_override) {
               supt = 1;
               break;

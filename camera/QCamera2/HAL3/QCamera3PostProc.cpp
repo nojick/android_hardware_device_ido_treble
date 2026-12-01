@@ -283,7 +283,7 @@ int32_t QCamera3PostProcessor::getJpegEncodingConfig(mm_jpeg_encode_params_t& en
         goto on_error;
     }
     encode_parm.num_src_bufs = pStreamMem->getCnt();
-    for (uint32_t i = 0; i < encode_parm.num_src_bufs; i++) {
+    for (uint32_t i = 0; i < (uint32_t)encode_parm.num_src_bufs; i++) {
         if (pStreamMem != NULL) {
             encode_parm.src_main_buf[i].index = i;
             encode_parm.src_main_buf[i].buf_size = pStreamMem->getSize(i);
