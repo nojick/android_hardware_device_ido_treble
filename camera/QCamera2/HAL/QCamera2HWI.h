@@ -316,7 +316,6 @@ private:
     // send request to server to set parameters
     int commitParameterChanges();
 
-    bool isCaptureShutterEnabled();
     bool needDebugFps();
     bool isCACEnabled();
     bool is4k2kResolution(cam_dimension_t* resolution);
