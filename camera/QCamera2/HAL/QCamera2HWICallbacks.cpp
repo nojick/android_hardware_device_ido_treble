@@ -1374,7 +1374,7 @@ void QCamera2HardwareInterface::dumpFrameToFile(QCameraStream *stream,
     uint32_t skip_mode = 0;
 
     if (stream)
-        uint32_t mDumpFrmCnt = stream->mDumpFrame;
+        mDumpFrmCnt = stream->mDumpFrame;
 
     if(enabled & QCAMERA_DUMP_FRM_MASK_ALL) {
         if((enabled & dump_type) && stream && frame) {
@@ -1479,7 +1479,6 @@ void QCamera2HardwareInterface::dumpFrameToFile(QCameraStream *stream,
                     ssize_t written_len = 0;
                     if (file_fd > 0) {
                         void *data = NULL;
-                        int written_len = 0;
 
                         for (uint32_t i = 0; i < offset.num_planes; i++) {
                             uint32_t index = offset.mp[i].offset;
@@ -1494,7 +1493,7 @@ void QCamera2HardwareInterface::dumpFrameToFile(QCameraStream *stream,
                             }
                         }
 
-                        CDBG_HIGH("%s: written number of bytes %d\n",
+                        CDBG_HIGH("%s: written number of bytes %ld\n",
                             __func__, written_len);
                         close(file_fd);
                     } else {

@@ -207,7 +207,7 @@ int32_t QCameraChannel::start()
 {
     int32_t rc = NO_ERROR;
 
-    for (int i = 0; i < m_numStreams; ++i) {
+    for (uint32_t i = 0; i < m_numStreams; ++i) {
         if ( mStreams[i]->isDeffered() )
             mStreams[i]->configStream();
     }

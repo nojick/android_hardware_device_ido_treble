@@ -244,7 +244,6 @@ int32_t QCamera3Stream::init(cam_stream_type_t streamType,
                             void *userdata)
 {
     int32_t rc = OK;
-    ssize_t bufSize = BAD_INDEX;
     mm_camera_stream_config_t stream_config;
 
     mHandle = mCamOps->add_stream(mCamHandle, mChannelHandle);

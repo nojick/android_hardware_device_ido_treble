@@ -1127,7 +1127,7 @@ OMX_ERRORTYPE mm_jpeg_session_config_common(mm_jpeg_job_session_t *p_session)
     exif_info.exif_data = &p_session->exif_info_local[0];
   process_meta_data(p_jobparams->p_metadata, &exif_info, &p_jobparams->cam_exif_params);
     /* After Parse metadata */
-    p_session->exif_count_local = int)exif_info.numOfEntries;
+    p_session->exif_count_local = (int)exif_info.numOfEntries;
 
     if (exif_info.numOfEntries > 0) {
       /* set exif tags */
@@ -1233,7 +1233,6 @@ static OMX_ERRORTYPE mm_jpeg_configure_job_params(
   QOMX_WORK_BUFFER work_buffer;
   OMX_INDEXTYPE work_buffer_index;
   mm_jpeg_encode_params_t *p_params = &p_session->params;
-  mm_jpeg_encode_job_t *p_jobparams = &p_session->encode_job;
 
   /* common config */
   ret = mm_jpeg_session_config_common(p_session);
@@ -2217,7 +2216,7 @@ int32_t mm_jpeg_create_session(mm_jpeg_obj *my_obj,
   }
 
   // Queue the output buf indexes
-  for (i = 0; i < p_params->num_dst_bufs; i++) {
+  for (i = 0; i <  (uint32_t)p_params->num_dst_bufs; i++) {
     qdata.u32 = i + 1;
     mm_jpeg_queue_enq(p_out_buf_q, qdata);
   }

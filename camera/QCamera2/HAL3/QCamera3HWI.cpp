@@ -2463,10 +2463,10 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
  *
  *==========================================================================*/
 void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, size_t size,
-                                          int32_t* sizeTable)
+                                          int32_t *sizeTable)
 {
-    int j = 0;
-    for (int i = 0; i < size; i++) {
+    size_t j = 0;
+    for (size_t i = 0; i < size; i++) {
         sizeTable[j] = dimTable[i].width;
         sizeTable[j+1] = dimTable[i].height;
         j+=2;
@@ -2484,8 +2484,8 @@ void QCamera3HardwareInterface::makeTable(cam_dimension_t* dimTable, size_t size
 void QCamera3HardwareInterface::makeFPSTable(cam_fps_range_t* fpsTable, size_t size,
                                           int32_t* fpsRangesTable)
 {
-    int j = 0;
-    for (int i = 0; i < size; i++) {
+    size_t j = 0;
+    for (size_t i = 0; i < size; i++) {
         fpsRangesTable[j] = (int32_t)fpsTable[i].min_fps;
         fpsRangesTable[j+1] = (int32_t)fpsTable[i].max_fps;
         j+=2;
@@ -2511,7 +2511,7 @@ void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* ov
       supported by the framework*/
     size_t j = 0, index = 0, supt = 0;
     uint8_t focus_override;
-    for (int i = 0; i < size; i++) {
+    for (size_t i = 0; i < size; i++) {
         supt = 0;
         index = supported_indexes[i];
         overridesList[j] = (uint8_t)overridesTable[index].ae_mode;

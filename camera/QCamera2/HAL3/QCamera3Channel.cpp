@@ -551,7 +551,7 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
         return rc;
     }
 
-    rc = mMemory->markFrameNumber(uint32_t index, frameNumber);
+    rc = mMemory->markFrameNumber((uint32_t) index, frameNumber);
     return rc;
 }
 
@@ -999,7 +999,6 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
     int resultStatus = CAMERA3_BUFFER_STATUS_OK;
     camera3_stream_buffer_t result;
     camera3_jpeg_blob_t jpegHeader;
-    char* jpeg_eof = 0;
     QCamera3PicChannel *obj = (QCamera3PicChannel *)userdata;
     if (obj) {
         //Construct payload for process_capture_result. Call mChannelCb
@@ -1028,9 +1027,10 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
             maxJpegSize =  obj->mMemory->getSize(obj->mCurrentBufIndex);
         } else {
             maxJpegSize = obj->mJpegSettings->max_jpeg_size;
-            ALOGI("%s: Setting max jpeg size to %d",__func__, maxJpegSize);
+            ALOGI("%s: Setting max jpeg size to %ld",__func__, (long)maxJpegSize);
         }
-        jpeg_eof = &jpeg_buf[maxJpegSize-sizeof(jpegHeader)];
+        size_t jpeg_eof_offset = (size_t)(maxJpegSize - (ssize_t)sizeof(jpegHeader));
+        char *jpeg_eof = &jpeg_buf[jpeg_eof_offset];
         memcpy(jpeg_eof, &jpegHeader, sizeof(jpegHeader));
         obj->mMemory->cleanInvalidateCache(obj->mCurrentBufIndex);
 

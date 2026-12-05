@@ -341,13 +341,6 @@ int32_t QCamera3PostProcessor::getJpegEncodingConfig(mm_jpeg_encode_params_t& en
 
     //Pass output jpeg buffer info to encoder.
     //mJpegMem is allocated by framework.
-    bufSize = mJpegMem->getSize(jpeg_settings->out_buf_index);
-    if (BAD_INDEX == bufSize) {
-        ALOGE("%s: cannot retrieve buffer size for buffer %u", __func__,
-                jpeg_settings->out_buf_index);
-        ret = BAD_VALUE;
-        goto on_error;
-    }
     encode_parm.num_dst_bufs = 1;
     encode_parm.dest_buf[0].index = 0;
     encode_parm.dest_buf[0].buf_size = mJpegMem->getSize(mJpegMemIndex);

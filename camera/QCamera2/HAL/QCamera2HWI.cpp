@@ -5746,6 +5746,8 @@ QCameraExif *QCamera2HardwareInterface::getExifData()
     pthread_mutex_lock(&m_parm_lock);
 
     // add exif entries
+    String8 dateTime, subSecTime;
+    rc = mParameters.getExifDateTime(dateTime, subSecTime);
     if(rc == NO_ERROR) {
         exif->addEntry(EXIFTAGID_DATE_TIME, EXIF_ASCII,
                 (uint32_t)(dateTime.length() + 1), (void *)dateTime.string());
