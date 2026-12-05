@@ -228,13 +228,17 @@ typedef enum {
     CAM_STREAM_TYPE_VIDEO,         /* video */
 
     /* applies to HAL 3 */
-    CAM_STREAM_TYPE_CALLBACK,      /* app requested callback */
+
     CAM_STREAM_TYPE_IMPL_DEFINED, /* opaque format: could be display, video enc, ZSL YUV */
+    /*не используемый параметр, но он есть в рабочей версии хал. Поэтому оставляем что-бы не было смещения.*/
+    CAM_STREAM_TYPE_YUV,          /* app requested callback stream type */
 
     /* applies to both HAL 1 and HAL 3 */
     CAM_STREAM_TYPE_METADATA,      /* meta data */
     CAM_STREAM_TYPE_RAW,           /* raw dump from camif */
     CAM_STREAM_TYPE_OFFLINE_PROC,  /* offline process */
+    /*не используемый параметр. Перенести в конец что-бы соблюсти правильное смещение*/
+    CAM_STREAM_TYPE_CALLBACK,      /* app requested callback */
     CAM_STREAM_TYPE_MAX,
 } cam_stream_type_t;
 
