@@ -2526,11 +2526,9 @@ void QCamera3HardwareInterface::makeOverridesList(cam_scene_mode_overrides_t* ov
            }
         }
         if (supt) {
-            val = lookupFwkName(FOCUS_MODES_MAP, METADATA_MAP_SIZE(FOCUS_MODES_MAP),
-                    focus_override);
-            if (NAME_NOT_FOUND != val) {
-                overridesList[j+2] = (uint8_t)val;
-            }
+           overridesList[j+2] = (uint8_t)lookupFwkName(FOCUS_MODES_MAP,
+                                              sizeof(FOCUS_MODES_MAP)/sizeof(FOCUS_MODES_MAP[0]),
+                                              focus_override);
         } else {
            overridesList[j+2] = ANDROID_CONTROL_AF_MODE_OFF;
         }
@@ -2689,11 +2687,11 @@ int32_t QCamera3HardwareInterface::AddSetParmEntryToBatch(void *p_table,
  *              fwk_name  -- success
  *              none-zero failure code
  *==========================================================================*/
-int8_t QCamera3HardwareInterface::lookupFwkName(const QCameraMap arr[],
+int QCamera3HardwareInterface::lookupFwkName(const QCameraMap arr[],
                                              size_t len, int hal_name)
 {
 
-    for (int i = 0; i < len; i++) {
+    for (size_t i = 0; i < len; i++) {
         if (arr[i].hal_name == hal_name)
             return arr[i].fwk_name;
     }
@@ -2723,7 +2721,7 @@ int8_t QCamera3HardwareInterface::lookupFwkName(const QCameraMap arr[],
 int QCamera3HardwareInterface::lookupHalName(const QCameraMap arr[],
                                              size_t len, int fwk_name)
 {
-    for (int i = 0; i < len; i++) {
+    for (size_t i = 0; i < len; i++) {
        if (arr[i].fwk_name == fwk_name)
            return arr[i].hal_name;
     }
@@ -3026,13 +3024,15 @@ int QCamera3HardwareInterface::translateMetadataToParameters
             redeye = 0;
         }
 
-        int32_t flashMode = (int32_t)lookupHalName(AE_FLASH_MODE_MAP,
-                                          sizeof(AE_FLASH_MODE_MAP),
-                                          fwk_aeMode);
+        int val = lookupHalName(AE_FLASH_MODE_MAP, METADATA_MAP_SIZE(AE_FLASH_MODE_MAP),
+                fwk_aeMode);
+        if (NAME_NOT_FOUND != val) {
+            int32_t flashMode = (int32_t)val;
+            rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
+                    sizeof(flashMode), &flashMode);
+        }
         rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_META_AEC_MODE,
                 sizeof(aeMode), &aeMode);
-        rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
-                sizeof(flashMode), &flashMode);
         rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_REDEYE_REDUCTION,
                 sizeof(redeye), &redeye);
     }
@@ -3041,8 +3041,11 @@ int QCamera3HardwareInterface::translateMetadataToParameters
         uint8_t fwk_whiteLevel = frame_settings.find(ANDROID_CONTROL_AWB_MODE).data.u8[0];
         int val = lookupHalName(WHITE_BALANCE_MODES_MAP, METADATA_MAP_SIZE(WHITE_BALANCE_MODES_MAP),
                 fwk_whiteLevel);
-        rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_WHITE_BALANCE,
-                sizeof(whiteLevel), &whiteLevel);
+    if (NAME_NOT_FOUND != val) {
+            uint8_t whiteLevel = (uint8_t)val;
+            rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_WHITE_BALANCE,
+                    sizeof(whiteLevel), &whiteLevel);
+        }
     }
 
     float focalDistance = -1.0;
@@ -3107,8 +3110,11 @@ int QCamera3HardwareInterface::translateMetadataToParameters
         uint8_t fwk_effectMode = frame_settings.find(ANDROID_CONTROL_EFFECT_MODE).data.u8[0];
         int val = lookupHalName(EFFECT_MODES_MAP, METADATA_MAP_SIZE(EFFECT_MODES_MAP),
                 fwk_effectMode);
-        rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_EFFECT,
-                sizeof(effectMode), &effectMode);
+        if (NAME_NOT_FOUND != val) {
+            uint8_t effectMode = (uint8_t)val;
+            rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_EFFECT,
+                    sizeof(effectMode), &effectMode);
+        }
     }
 
     if (frame_settings.exists(ANDROID_COLOR_CORRECTION_MODE)) {
@@ -3179,8 +3185,11 @@ int QCamera3HardwareInterface::translateMetadataToParameters
                     (int)frame_settings.find(ANDROID_FLASH_MODE).data.u8[0]);
             CDBG_HIGH("%s: flash mode after mapping %d", __func__, val);
             // To check: CAM_INTF_META_FLASH_MODE usage
-            rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
-                          sizeof(flashMode), &flashMode);
+            if (NAME_NOT_FOUND != val) {
+                uint8_t flashMode = (uint8_t)val;
+                rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
+                        sizeof(flashMode), &flashMode);
+            }
         }
     }
 
