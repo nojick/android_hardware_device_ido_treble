@@ -2132,7 +2132,7 @@ void *QCameraPostProcessor::dataProcessRoutine(void *data)
                         qcamera_pp_data_t *pp_job =
                             (qcamera_pp_data_t *)malloc(sizeof(qcamera_pp_data_t));
                         if (pp_job != NULL) {
-                            pme->syncStreamParams(pp_frame, NULL);
+                            pme->syncStreamParams(pp_frame);
                             memset(pp_job, 0, sizeof(qcamera_pp_data_t));
                             if (pme->m_pReprocChannel != NULL) {
                                 // add into ongoing PP job Q
