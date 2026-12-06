@@ -761,6 +761,7 @@ typedef struct {
 
 typedef struct {
     size_t num_entry;
+    size_t tot_rem_size;
     size_t curr_size;
     char entry[1];
 } parm_buffer_new_t;

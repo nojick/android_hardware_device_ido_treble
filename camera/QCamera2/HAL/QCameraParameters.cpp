@@ -8831,6 +8831,7 @@ int32_t QCameraParameters::initBatchUpdate(void *p_table)
     memset(param_buf, 0, sizeof(PARAM_TABLE_SIZE));
     param_buf->num_entry = 0;
     param_buf->curr_size = 0;
+    param_buf->tot_rem_size = PARAM_TABLE_SIZE - sizeof(parm_buffer_new_t);
     return NO_ERROR;
 }
 
@@ -8878,9 +8879,15 @@ int32_t QCameraParameters::AddSetParmEntryToBatch(void *p_table,
 
     //new param, search not found
     if (j == num_entry) {
+        if (aligned_size_req > param_buf->tot_rem_size) {
+        ALOGE("%s:Batch buffer running out of size, commit and resend",__func__);
+        commitSetBatch();
+        initBatchUpdate(p_table);
+      }
       curr_param = (parm_entry_type_new_t *)(&param_buf->entry[0] +
                                                   param_buf->curr_size);
       param_buf->curr_size += aligned_size_req;
+      param_buf->tot_rem_size -= aligned_size_req;
       param_buf->num_entry++;
     }
 
@@ -8939,9 +8946,15 @@ int32_t QCameraParameters::AddGetParmEntryToBatch(void *p_table,
 
     //new param, search not found
     if (j == num_entry) {
+        if (aligned_size_req > param_buf->tot_rem_size) {
+        ALOGE("%s:Batch buffer running out of size, commit and resend",__func__);
+        commitSetBatch();
+        initBatchUpdate(p_table);
+      }
       curr_param = (parm_entry_type_new_t *)(&param_buf->entry[0] +
                                                   param_buf->curr_size);
       param_buf->curr_size += aligned_size_req;
+      param_buf->tot_rem_size -= aligned_size_req;
       param_buf->num_entry++;
     }
 
