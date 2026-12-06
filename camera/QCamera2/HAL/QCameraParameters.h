@@ -835,7 +835,7 @@ private:
     static const QCameraMap<int> AF_BRACKETING_MODES_MAP[];
     static const QCameraMap<int> CHROMA_FLASH_MODES_MAP[];
     static const QCameraMap<int> OPTI_ZOOM_MODES_MAP[];
-    static const QCameraMap TRUE_PORTRAIT_MODES_MAP[];
+    static const QCameraMap<int> TRUE_PORTRAIT_MODES_MAP[];
     static const QCameraMap<cam_cds_mode_type_t> CDS_MODES_MAP[];
     static const QCameraMap<int> HDR_MODES_MAP[];
     static const QCameraMap<int> VIDEO_ROTATION_MODES_MAP[];

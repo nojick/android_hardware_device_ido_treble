@@ -658,7 +658,8 @@ const QCameraParameters::QCameraMap<int>
     { OPTI_ZOOM_ON,  1 }
 };
 
-const QCameraParameters::QCameraMap QCameraParameters::TRUE_PORTRAIT_MODES_MAP[] = {
+const QCameraParameters::QCameraMap<int>
+        QCameraParameters::TRUE_PORTRAIT_MODES_MAP[] = {
     { TRUE_PORTRAIT_OFF, 0 },
     { TRUE_PORTRAIT_ON,  1 }
 };
@@ -4576,7 +4577,7 @@ int32_t QCameraParameters::initDefaultParameters()
     if ((m_pCapability->qcom_supported_feature_mask & CAM_QCOM_FEATURE_TRUEPORTRAIT) > 0) {
         String8 truePortraitValues = createValuesStringFromMap(
                 TRUE_PORTRAIT_MODES_MAP,
-                sizeof(TRUE_PORTRAIT_MODES_MAP) / sizeof(QCameraMap));
+                PARAM_MAP_SIZE(TRUE_PORTRAIT_MODES_MAP));
         set(KEY_QC_SUPPORTED_TRUE_PORTRAIT_MODES, truePortraitValues);
     }
 
@@ -6894,8 +6895,7 @@ int32_t QCameraParameters::setTruePortrait(const char *truePortraitStr)
 {
     CDBG_HIGH("%s: truePortraitStr =%s",__func__,truePortraitStr);
     if(truePortraitStr != NULL) {
-        int value = lookupAttr(TRUE_PORTRAIT_MODES_MAP,
-                sizeof(TRUE_PORTRAIT_MODES_MAP)/sizeof(QCameraMap),
+        int value = lookupAttr(TRUE_PORTRAIT_MODES_MAP, PARAM_MAP_SIZE(TRUE_PORTRAIT_MODES_MAP),
                 truePortraitStr);
         if(value != NAME_NOT_FOUND) {
             m_bTruePortraitOn = (value != 0);
