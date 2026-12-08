@@ -538,16 +538,6 @@ typedef enum {
     CAM_FLASH_MODE_MAX
 } cam_flash_mode_t;
 
-// Flash States
-typedef enum {
-    CAM_FLASH_STATE_UNAVAILABLE,
-    CAM_FLASH_STATE_CHARGING,
-    CAM_FLASH_STATE_READY,
-    CAM_FLASH_STATE_FIRED,
-    CAM_FLASH_STATE_PARTIAL,
-    CAM_FLASH_STATE_MAX
-} cam_flash_state_t;
-
 typedef enum {
     CAM_AEC_TRIGGER_IDLE,
     CAM_AEC_TRIGGER_START
