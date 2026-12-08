@@ -623,7 +623,6 @@ typedef union {
          GET_SIZE(CAM_INTF_PARM_TINTLESS,                 int32_t) + \
          GET_SIZE(CAM_INTF_PARM_EZTUNE_CMD,               cam_eztune_cmd_data_t) + \
          GET_SIZE(CAM_INTF_META_FRAME_NUMBER,             uint32_t) + \
-         GET_SIZE(CAM_INTF_META_STREAM_INFO,              cam_stream_size_info_t) + \
          GET_SIZE(CAM_INTF_META_COLOR_CORRECT_MODE,       uint8_t) + \
          GET_SIZE(CAM_INTF_META_COLOR_CORRECT_TRANSFORM,  cam_color_correct_matrix_t) + \
          GET_SIZE(CAM_INTF_META_AEC_MODE,                 uint8_t) + \
