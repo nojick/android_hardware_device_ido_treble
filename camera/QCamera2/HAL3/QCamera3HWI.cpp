@@ -174,8 +174,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId)
       mJpegSettings(NULL),
       mIsZslMode(false),
       mRawDump(0),
-      m_pPowerModule(NULL),
-      mHdrHint(false)
+      m_pPowerModule(NULL)
 {
     getLogLevel();
     mCameraDevice.common.tag = HARDWARE_DEVICE_TAG;
@@ -385,11 +384,6 @@ int QCamera3HardwareInterface::closeCamera()
     if (rc == NO_ERROR) {
         if (m_pPowerModule) {
             if (m_pPowerModule->powerHint) {
-                if(mHdrHint == true) {
-                    m_pPowerModule->powerHint(m_pPowerModule, POWER_HINT_VIDEO_ENCODE,
-                            (void *)"state=3");
-                    mHdrHint = false;
-                }
                 m_pPowerModule->powerHint(m_pPowerModule, POWER_HINT_VIDEO_ENCODE,
                         (void *)"state=0");
             }
@@ -508,18 +502,6 @@ int QCamera3HardwareInterface::configureStreams(
         channel->stop();
         (*it)->status = INVALID;
     }
-
-#ifdef HAS_MULTIMEDIA_HINTS
-    if(mHdrHint == true) {
-        if (m_pPowerModule) {
-            if (m_pPowerModule->powerHint) {
-                m_pPowerModule->powerHint(m_pPowerModule, POWER_HINT_VIDEO_ENCODE,
-                        (void *)"state=3");
-                mHdrHint = false;
-            }
-        }
-    }
-#endif
 
     for (size_t i = 0; i < streamList->num_streams; i++) {
         camera3_stream_t *newStream = streamList->streams[i];
@@ -641,15 +623,6 @@ int QCamera3HardwareInterface::configureStreams(
               break;
            case HAL_PIXEL_FORMAT_YCbCr_420_888:
               stream_config_info.type[i] = CAM_STREAM_TYPE_CALLBACK;
-#ifdef HAS_MULTIMEDIA_HINTS
-              if (m_pPowerModule) {
-                  if (m_pPowerModule->powerHint) {
-                      m_pPowerModule->powerHint(m_pPowerModule,
-                          POWER_HINT_VIDEO_ENCODE, (void *)"state=2");
-                      mHdrHint = true;
-                  }
-              }
-#endif
               break;
            case HAL_PIXEL_FORMAT_BLOB:
               stream_config_info.type[i] = CAM_STREAM_TYPE_SNAPSHOT;
