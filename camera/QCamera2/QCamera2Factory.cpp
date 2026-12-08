@@ -28,7 +28,6 @@
 */
 
 #define LOG_TAG "QCamera2Factory"
-//#define LOG_NDEBUG 0
 
 #include <stdlib.h>
 #include <utils/Log.h>
