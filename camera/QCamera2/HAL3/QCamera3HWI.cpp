@@ -127,8 +127,8 @@ const QCamera3HardwareInterface::QCameraMap QCamera3HardwareInterface::AE_FLASH_
 
 const QCamera3HardwareInterface::QCameraMap QCamera3HardwareInterface::FLASH_MODES_MAP[] = {
     { ANDROID_FLASH_MODE_OFF,    CAM_FLASH_MODE_OFF  },
-    { ANDROID_FLASH_MODE_SINGLE, CAM_FLASH_MODE_SINGLE },
-    { ANDROID_FLASH_MODE_TORCH,  CAM_FLASH_MODE_TORCH }
+    { ANDROID_FLASH_MODE_SINGLE, CAM_FLASH_MODE_ON   },
+    { ANDROID_FLASH_MODE_TORCH,  CAM_FLASH_MODE_TORCH}
 };
 
 const int32_t available_thumbnail_sizes[] = {512, 288, 480, 288, 256, 154, 432, 288,
@@ -3005,27 +3005,10 @@ int QCamera3HardwareInterface::translateMetadataToParameters
     }
 
     if (frame_settings.exists(ANDROID_FLASH_MODE)) {
-        int32_t respectFlashMode = 1;
-        if (frame_settings.exists(ANDROID_CONTROL_AE_MODE)) {
-            uint8_t fwk_aeMode =
-                frame_settings.find(ANDROID_CONTROL_AE_MODE).data.u8[0];
-            if (fwk_aeMode > ANDROID_CONTROL_AE_MODE_ON) {
-                respectFlashMode = 0;
-                CDBG_HIGH("%s: AE Mode controls flash, ignore android.flash.mode",
-                    __func__);
-            }
-        }
-        if (respectFlashMode) {
-            int val = lookupHalName(FLASH_MODES_MAP, METADATA_MAP_SIZE(FLASH_MODES_MAP),
-                    (int)frame_settings.find(ANDROID_FLASH_MODE).data.u8[0]);
-            CDBG_HIGH("%s: flash mode after mapping %d", __func__, val);
-            // To check: CAM_INTF_META_FLASH_MODE usage
-            if (NAME_NOT_FOUND != val) {
-                uint8_t flashMode = (uint8_t)val;
-                rc = AddSetParmEntryToBatch(mParameters, CAM_INTF_PARM_LED_MODE,
-                        sizeof(flashMode), &flashMode);
-            }
-        }
+        uint8_t flashMode =
+            frame_settings.find(ANDROID_FLASH_MODE).data.u8[0];
+        rc = AddSetParmEntryToBatch(mParameters,
+                CAM_INTF_META_FLASH_MODE, sizeof(flashMode), &flashMode);
     }
 
     if (frame_settings.exists(ANDROID_FLASH_FIRING_POWER)) {
