@@ -237,8 +237,6 @@ typedef enum {
     CAM_STREAM_TYPE_METADATA,      /* meta data */
     CAM_STREAM_TYPE_RAW,           /* raw dump from camif */
     CAM_STREAM_TYPE_OFFLINE_PROC,  /* offline process */
-    /*не используемый параметр. Перенести в конец что-бы соблюсти правильное смещение*/
-    CAM_STREAM_TYPE_CALLBACK,      /* app requested callback */
     CAM_STREAM_TYPE_MAX,
 } cam_stream_type_t;
 
