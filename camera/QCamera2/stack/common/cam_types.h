@@ -1187,11 +1187,9 @@ typedef enum {
     CAM_INTF_META_FLASH_MODE,
     CAM_INTF_META_ASD_HDR_SCENE_DATA,
     CAM_INTF_META_PRIVATE_DATA,
-    /* Indicates streams this request needs buffers on */
-    CAM_INTF_META_STREAM_TYPE_MASK,
     CAM_INTF_PARM_STATS_DEBUG_MASK,
-    CAM_INTF_PARM_ALGO_OPTIMIZATIONS_MASK,
     CAM_INTF_PARM_ISP_DEBUG_MASK,
+    CAM_INTF_PARM_ALGO_OPTIMIZATIONS_MASK,
     /* Indicates streams ID of all the requested buffers */
     /*не используется, но есть в заголовке ветки мсм8916*/
     CAM_INTF_META_STREAM_ID,
