@@ -5904,7 +5904,6 @@ bool QCamera2HardwareInterface::needDualReprocess()
 }
 
 /*===========================================================================
-
  * FUNCTION   : needReprocess
  *
  * DESCRIPTION: if reprocess is needed
