@@ -841,6 +841,11 @@ typedef struct {
    uint32_t meta_frame_id;
 } cam_meta_valid_t;
 
+typedef enum {
+    CAM_SENSOR_RAW,
+    CAM_SENSOR_YUV
+} cam_sensor_t;
+
 typedef struct {
     cam_flash_mode_t flash_mode;
     float aperture_value;
@@ -1283,7 +1288,7 @@ typedef struct {
 #define CAM_MAX_TONEMAP_CURVE_SIZE    128
 
 typedef struct {
-    int tonemap_points_cnt;
+    size_t tonemap_points_cnt;
 
     /* A 1D array of pairs of floats.
      * Mapping a 0-1 input range to a 0-1 output range.
@@ -1399,7 +1404,7 @@ typedef struct {
 typedef struct {
     uint8_t enable;
     uint8_t burst_count;
-    uint8_t focus_steps[MAX_AF_BRACKETING_VALUES];
+    int32_t focus_steps[MAX_AF_BRACKETING_VALUES];
     uint8_t output_count;
 } cam_af_bracketing_t;
 
@@ -1425,11 +1430,6 @@ typedef enum {
     CAM_FLASH_OFF,
     CAM_FLASH_ON
 } cam_flash_value_t;
-
-typedef enum {
-    CAM_SENSOR_RAW,
-    CAM_SENSOR_YUV
-} cam_sensor_t;
 
 typedef struct {
     cam_sensor_t sens_type;
