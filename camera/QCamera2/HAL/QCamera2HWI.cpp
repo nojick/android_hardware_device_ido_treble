@@ -57,7 +57,7 @@
 
 namespace qcamera {
 
-cam_capability_t *gCamCaps[MM_CAMERA_MAX_NUM_SENSORS];
+cam_capability_t *gCamCapability[MM_CAMERA_MAX_NUM_SENSORS];
 static pthread_mutex_t g_camlock = PTHREAD_MUTEX_INITIALIZER;
 volatile uint32_t gCamHalLogLevel = 1;
 
@@ -1120,7 +1120,7 @@ int QCamera2HardwareInterface::openCamera()
         ALOGE("camera_open failed.");
         return UNKNOWN_ERROR;
     }
-    if (NULL == gCamCaps[mCameraId])
+    if (NULL == gCamCapability[mCameraId])
         initCapabilities(mCameraId,mCameraHandle);
 
     mCameraHandle->ops->register_event_notify(mCameraHandle->camera_handle,
@@ -1128,10 +1128,10 @@ int QCamera2HardwareInterface::openCamera()
                                               (void *) this);
 
     /* get max pic size for jpeg work buf calculation*/
-    for(i = 0; i < gCamCaps[mCameraId]->picture_sizes_tbl_cnt - 1; i++)
+    for(i = 0; i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt - 1; i++)
     {
-      l_curr_width = gCamCaps[mCameraId]->picture_sizes_tbl[i].width;
-      l_curr_height = gCamCaps[mCameraId]->picture_sizes_tbl[i].height;
+      l_curr_width = gCamCapability[mCameraId]->picture_sizes_tbl[i].width;
+      l_curr_height = gCamCapability[mCameraId]->picture_sizes_tbl[i].height;
 
       if ((l_curr_width * l_curr_height) >
         (m_max_pic_width * m_max_pic_height)) {
@@ -1151,17 +1151,17 @@ int QCamera2HardwareInterface::openCamera()
     // update padding info from jpeg
     cam_padding_info_t padding_info;
     m_postprocessor.getJpegPaddingReq(padding_info);
-    if (gCamCaps[mCameraId]->padding_info.width_padding < padding_info.width_padding) {
-        gCamCaps[mCameraId]->padding_info.width_padding = padding_info.width_padding;
+    if (gCamCapability[mCameraId]->padding_info.width_padding < padding_info.width_padding) {
+        gCamCapability[mCameraId]->padding_info.width_padding = padding_info.width_padding;
     }
-    if (gCamCaps[mCameraId]->padding_info.height_padding < padding_info.height_padding) {
-        gCamCaps[mCameraId]->padding_info.height_padding = padding_info.height_padding;
+    if (gCamCapability[mCameraId]->padding_info.height_padding < padding_info.height_padding) {
+        gCamCapability[mCameraId]->padding_info.height_padding = padding_info.height_padding;
     }
-    if (gCamCaps[mCameraId]->padding_info.plane_padding < padding_info.plane_padding) {
-        gCamCaps[mCameraId]->padding_info.plane_padding = padding_info.plane_padding;
+    if (gCamCapability[mCameraId]->padding_info.plane_padding < padding_info.plane_padding) {
+        gCamCapability[mCameraId]->padding_info.plane_padding = padding_info.plane_padding;
     }
 
-    mParameters.init(gCamCaps[mCameraId], mCameraHandle, this);
+    mParameters.init(gCamCapability[mCameraId], mCameraHandle, this);
 
     mCameraOpened = true;
 
@@ -1278,12 +1278,12 @@ int QCamera2HardwareInterface::initCapabilities(uint32_t cameraId,
         ALOGE("%s: failed to query capability",__func__);
         goto query_failed;
     }
-    gCamCaps[cameraId] = (cam_capability_t *)malloc(sizeof(cam_capability_t));
-    if (!gCamCaps[cameraId]) {
+    gCamCapability[cameraId] = (cam_capability_t *)malloc(sizeof(cam_capability_t));
+    if (!gCamCapability[cameraId]) {
         ALOGE("%s: out of memory", __func__);
         goto query_failed;
     }
-    memcpy(gCamCaps[cameraId], DATA_PTR(capabilityHeap,0),
+    memcpy(gCamCapability[cameraId], DATA_PTR(capabilityHeap,0),
                                         sizeof(cam_capability_t));
 
     rc = NO_ERROR;
@@ -2263,7 +2263,7 @@ int32_t QCamera2HardwareInterface::configureAFBracketing(bool enable)
     int32_t rc = NO_ERROR;
     cam_af_bracketing_t *af_bracketing_need;
     af_bracketing_need =
-        &gCamCaps[mCameraId]->ubifocus_af_bracketing_need;
+        &gCamCapability[mCameraId]->ubifocus_af_bracketing_need;
 
     //Enable AF Bracketing.
     cam_af_bracketing_t afBracket;
@@ -2386,22 +2386,22 @@ int32_t QCamera2HardwareInterface::configureHDRBracketing()
     int32_t rc = NO_ERROR;
 
     // 'values' should be in "idx1,idx2,idx3,..." format
-    uint32_t hdrFrameCount = gCamCaps[mCameraId]->hdr_bracketing_setting.num_frames;
+    uint32_t hdrFrameCount = gCamCapability[mCameraId]->hdr_bracketing_setting.num_frames;
     ALOGE("%s : HDR values %d, %d frame count: %u",
           __func__,
-          (int8_t) gCamCaps[mCameraId]->hdr_bracketing_setting.exp_val.values[0],
-          (int8_t) gCamCaps[mCameraId]->hdr_bracketing_setting.exp_val.values[1],
+          (int8_t) gCamCapability[mCameraId]->hdr_bracketing_setting.exp_val.values[0],
+          (int8_t) gCamCapability[mCameraId]->hdr_bracketing_setting.exp_val.values[1],
           hdrFrameCount);
 
     // Enable AE Bracketing for HDR
     cam_exp_bracketing_t aeBracket;
     memset(&aeBracket, 0, sizeof(cam_exp_bracketing_t));
     aeBracket.mode =
-        gCamCaps[mCameraId]->hdr_bracketing_setting.exp_val.mode;
+        gCamCapability[mCameraId]->hdr_bracketing_setting.exp_val.mode;
     String8 tmp;
     for (uint32_t i = 0; i < hdrFrameCount; i++) {
         tmp.appendFormat("%d",
-            (int8_t) gCamCaps[mCameraId]->hdr_bracketing_setting.exp_val.values[i]);
+            (int8_t) gCamCapability[mCameraId]->hdr_bracketing_setting.exp_val.values[i]);
         tmp.append(",");
     }
     if (mParameters.isHDR1xFrameEnabled()
@@ -4140,7 +4140,7 @@ int32_t QCamera2HardwareInterface::addStreamToChannel(QCameraChannel *pChannel,
         rc = pChannel->addStream(*this,
                 pStreamInfo,
                 minStreamBufNum,
-                &gCamCaps[mCameraId]->padding_info,
+                &gCamCapability[mCameraId]->padding_info,
                 streamCB, userData,
                 bDynAllocBuf,
                 true);
@@ -4176,7 +4176,7 @@ int32_t QCamera2HardwareInterface::addStreamToChannel(QCameraChannel *pChannel,
         rc = pChannel->addStream(*this,
                 pStreamInfo,
                 minStreamBufNum,
-                &gCamCaps[mCameraId]->padding_info,
+                &gCamCapability[mCameraId]->padding_info,
                 streamCB, userData,
                 bDynAllocBuf,
                 false);
@@ -4728,23 +4728,23 @@ QCameraReprocessChannel *QCamera2HardwareInterface::addReprocChannel(
     }
 
     CDBG_HIGH("%s: Before pproc config check, ret = %x", __func__,
-            gCamCaps[mCameraId]->min_required_pp_mask);
+            gCamCapability[mCameraId]->min_required_pp_mask);
 
     // pp feature config
     cam_pp_feature_config_t pp_config;
     uint32_t required_mask = gCamCapability[mCameraId]->min_required_pp_mask;
     memset(&pp_config, 0, sizeof(cam_pp_feature_config_t));
     if (mParameters.isZSLMode() || (required_mask & CAM_QCOM_FEATURE_CPP)) {
-        if (gCamCaps[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_EFFECT) {
+        if (gCamCapability[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_EFFECT) {
             pp_config.feature_mask |= CAM_QCOM_FEATURE_EFFECT;
             pp_config.effect = mParameters.getEffectValue();
         }
-        if (gCamCaps[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_SHARPNESS) {
+        if (gCamCapability[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_SHARPNESS) {
             pp_config.feature_mask |= CAM_QCOM_FEATURE_SHARPNESS;
             pp_config.sharpness = mParameters.getInt(QCameraParameters::KEY_QC_SHARPNESS);
         }
 
-        if (gCamCaps[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_CROP) {
+        if (gCamCapability[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_CROP) {
             pp_config.feature_mask |= CAM_QCOM_FEATURE_CROP;
         }
 
@@ -4844,8 +4844,8 @@ QCameraReprocessChannel *QCamera2HardwareInterface::addReprocChannel(
 
     // if HDR is enabled & WNR is SW then allocate reproc buf = num of snapshots per shutter
     // irrespective of whether any other PP config features since HDR is moved to pproc topology
-    if ((gCamCaps[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_DENOISE2D) &&
-            gCamCaps[mCameraId]->is_sw_wnr && mParameters.isHDREnabled())
+    if ((gCamCapability[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_DENOISE2D) &&
+            gCamCapability[mCameraId]->is_sw_wnr && mParameters.isHDREnabled())
         minStreamBufNum = getBufNumRequired(CAM_STREAM_TYPE_OFFLINE_PROC);
 
     // Add non inplace image lib buffers only when ppproc is present,
@@ -4865,7 +4865,7 @@ QCameraReprocessChannel *QCamera2HardwareInterface::addReprocChannel(
                                               pInputChannel,
                                               minStreamBufNum,
                                               mParameters.getNumOfSnapshots(),
-                                              &gCamCaps[mCameraId]->padding_info,
+                                              &gCamCapability[mCameraId]->padding_info,
                                               mParameters,
                                               mLongshotEnabled,
                                               offlineReproc);
@@ -4936,7 +4936,7 @@ QCameraReprocessChannel *QCamera2HardwareInterface::addOfflineReprocChannel(
 
     rc = pChannel->addStream(*this,
                              pStreamInfo, img_config.num_of_bufs,
-                             &gCamCaps[mCameraId]->padding_info,
+                             &gCamCapability[mCameraId]->padding_info,
                              stream_cb, userdata, false);
 
     if (rc != NO_ERROR) {
@@ -5016,7 +5016,7 @@ QCameraReprocessChannel *QCamera2HardwareInterface::addDualReprocChannel(
                                               pInputChannel,
                                               minStreamBufNum,
                                               mParameters.getNumOfSnapshots(),
-                                              &gCamCaps[mCameraId]->padding_info,
+                                              &gCamCapability[mCameraId]->padding_info,
                                               mParameters,
                                               mLongshotEnabled,
                                               offlineReproc);
@@ -5652,9 +5652,9 @@ int QCamera2HardwareInterface::calcThermalLevel(
             // Set lowest min FPS for now
             adjustedRange.min_fps = minFPS/1000.0f;
             adjustedRange.max_fps = minFPS/1000.0f;
-            for ( size_t i = 0 ; i < gCamCaps[mCameraId]->fps_ranges_tbl_cnt ; i++ ) {
-                if ( gCamCaps[mCameraId]->fps_ranges_tbl[i].min_fps < adjustedRange.min_fps ) {
-                    adjustedRange.min_fps = gCamCaps[mCameraId]->fps_ranges_tbl[i].min_fps;
+            for ( size_t i = 0 ; i < gCamCapability[mCameraId]->fps_ranges_tbl_cnt ; i++ ) {
+                if ( gCamCapability[mCameraId]->fps_ranges_tbl[i].min_fps < adjustedRange.min_fps ) {
+                    adjustedRange.min_fps = gCamCapability[mCameraId]->fps_ranges_tbl[i].min_fps;
                     adjustedRange.max_fps = adjustedRange.min_fps;
                 }
             }
@@ -5932,8 +5932,8 @@ bool QCamera2HardwareInterface::needReprocess()
 
     uint32_t feature_mask = 0;
     uint32_t required_mask = 0;
-    feature_mask = gCamCaps[mCameraId]->qcom_supported_feature_mask;
-    required_mask = gCamCaps[mCameraId]->min_required_pp_mask;
+    feature_mask = gCamCapability[mCameraId]->qcom_supported_feature_mask;
+    required_mask = gCamCapability[mCameraId]->min_required_pp_mask;
     if (((feature_mask & CAM_QCOM_FEATURE_CPP) > 0) &&
         (getJpegRotation() > 0)) {
             // current rotation is not zero, and pp has the capability to process rotation
@@ -5943,7 +5943,7 @@ bool QCamera2HardwareInterface::needReprocess()
     }
 
     if (isZSLMode()) {
-        if (((gCamCaps[mCameraId]->min_required_pp_mask > 0) ||
+        if (((gCamCapability[mCameraId]->min_required_pp_mask > 0) ||
              mParameters.isWNREnabled() || isCACEnabled())) {
             // TODO: add for ZSL HDR later
             CDBG_HIGH("%s: need do reprocess for ZSL WNR or min PP reprocess", __func__);
@@ -5966,7 +5966,7 @@ bool QCamera2HardwareInterface::needReprocess()
         }
     }
 
-    if ((gCamCaps[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_SCALE) > 0 &&
+    if ((gCamCapability[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_SCALE) > 0 &&
         mParameters.m_reprocScaleParam.isScaleEnabled() &&
         mParameters.m_reprocScaleParam.isUnderScaling()) {
         // Reproc Scale is enaled and also need Scaling to current Snapshot
@@ -6054,7 +6054,7 @@ bool QCamera2HardwareInterface::needScaleReprocess()
         return false;
     }
 
-    if ((gCamCaps[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_SCALE) > 0 &&
+    if ((gCamCapability[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_SCALE) > 0 &&
         mParameters.m_reprocScaleParam.isScaleEnabled() &&
         mParameters.m_reprocScaleParam.isUnderScaling()) {
         // Reproc Scale is enaled and also need Scaling to current Snapshot
