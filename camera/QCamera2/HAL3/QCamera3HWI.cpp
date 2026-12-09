@@ -3315,7 +3315,7 @@ int QCamera3HardwareInterface::getJpegSettings
     mJpegSettings->exposure_comp_step = gCamCapability[mCameraId]->exp_compensation_step;
     mJpegSettings->max_jpeg_size = calcMaxJpegSize(mCameraId);
     mJpegSettings->is_jpeg_format = true;
-    mJpegSettings->min_required_pp_mask = gCamCapability[mCameraId]->min_required_pp_mask;
+    /*mJpegSettings->min_required_pp_mask = gCamCapability[mCameraId]->min_required_pp_mask;*/
     return 0;
 }
 
@@ -3678,8 +3678,7 @@ bool QCamera3HardwareInterface::needReprocess()
         return false;
     }
 
-    if ((mJpegSettings->min_required_pp_mask > 0) ||
-         isWNREnabled()) {
+    if (gCamCapability[mCameraId]->qcom_supported_feature_mask > 0) {
         // TODO: add for ZSL HDR later
         // pp module has min requirement for zsl reprocess, or WNR in ZSL mode
         CDBG_HIGH("%s: need do reprocess for ZSL WNR or min PP reprocess", __func__);
@@ -3732,7 +3731,7 @@ QCamera3ReprocessChannel *QCamera3HardwareInterface::addOnlineReprocChannel(
     // pp feature config
     cam_pp_feature_config_t pp_config;
     memset(&pp_config, 0, sizeof(cam_pp_feature_config_t));
-    if (gCamCapability[mCameraId]->min_required_pp_mask & CAM_QCOM_FEATURE_SHARPNESS) {
+    if (gCamCapability[mCameraId]->qcom_supported_feature_mask & CAM_QCOM_FEATURE_SHARPNESS) {
         pp_config.feature_mask |= CAM_QCOM_FEATURE_SHARPNESS;
         pp_config.sharpness = 10;
     }
