@@ -863,7 +863,7 @@ typedef struct {
     float real_gain;
     int32_t iso_value;
     uint32_t flash_needed;
-    int settled;
+    uint32_t settled;
     uint32_t exp_index;
     uint32_t line_count;
 } cam_ae_params_t;
@@ -909,18 +909,18 @@ typedef struct {
 }tuning_params_t;
 
 typedef struct {
+    cam_dimension_t dim;
+    int32_t size;
+    char path[50];
+} cam_int_evt_params_t;
+
+typedef struct {
   uint8_t private_mobicat_af_data[MAX_AF_STATS_DATA_SIZE];
 } cam_chromatix_mobicat_af_t;
 
 typedef struct {
   uint8_t private_isp_data[MAX_ISP_DATA_SIZE];
 } cam_chromatix_lite_isp_t;
-
-typedef struct {
-    cam_dimension_t dim;
-    int32_t size;
-    char path[50];
-} cam_int_evt_params_t;
 
 typedef struct {
   uint8_t private_pp_data[MAX_PP_DATA_SIZE];
