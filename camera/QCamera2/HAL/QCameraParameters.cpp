@@ -876,9 +876,9 @@ QCameraParameters::QCameraParameters(const String8 &params)
     mFlashValue(CAM_FLASH_MODE_OFF),
     mFlashDaemonValue(CAM_FLASH_MODE_OFF),
     m_bTruePortraitOn(false),
-    m_bLowPowerMode(false),
     mHfrMode(CAM_HFR_MODE_OFF),
     m_bIsLowMemoryDevice(false),
+    m_bLowPowerMode(false),
     m_bHDRModeSensor(true)
 {
     memset(&m_LiveSnapshotSize, 0, sizeof(m_LiveSnapshotSize));

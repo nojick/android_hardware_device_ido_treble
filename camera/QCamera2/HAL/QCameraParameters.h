@@ -956,9 +956,10 @@ private:
     int32_t mFlashDaemonValue;
     bool m_bTruePortraitOn;
     int32_t mHfrMode;
-    bool m_bHDRModeSensor;
     bool m_bIsLowMemoryDevice;
     bool m_bLowPowerMode;
+    bool m_bHDRModeSensor;
+
 };
 
 }; // namespace qcamera
