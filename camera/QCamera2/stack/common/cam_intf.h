@@ -619,7 +619,6 @@ typedef union {
          GET_SIZE(CAM_INTF_PARM_FRAMESKIP,                int32_t) + \
          GET_SIZE(CAM_INTF_PARM_ZSL_MODE,                 int32_t) + \
          GET_SIZE(CAM_INTF_PARM_HDR_NEED_1X,              int32_t) + \
-         GET_SIZE(CAM_INTF_PARM_LOCK_CAF,                 int32_t) + \
          GET_SIZE(CAM_INTF_PARM_VIDEO_HDR,                int32_t) + \
          GET_SIZE(CAM_INTF_PARM_VT,                       int32_t) + \
          GET_SIZE(CAM_INTF_PARM_GET_CHROMATIX,            tune_chromatix_t) + \
