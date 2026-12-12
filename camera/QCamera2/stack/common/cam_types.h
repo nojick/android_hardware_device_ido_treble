@@ -908,7 +908,7 @@ typedef struct {
 
 typedef struct {
     cam_dimension_t dim;
-    int32_t size;
+    size_t size;
     char path[50];
 } cam_int_evt_params_t;
 
