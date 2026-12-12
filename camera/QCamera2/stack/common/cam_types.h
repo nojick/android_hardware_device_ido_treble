@@ -1305,7 +1305,7 @@ typedef struct {
     int32_t awb_enable;
     int32_t af_enable;
     cam_ez_force_params_t ez_force_param;
-    int                   awb_mode;
+    int32_t awb_mode;
   } u;
 } cam_eztune_cmd_data_t;
 
