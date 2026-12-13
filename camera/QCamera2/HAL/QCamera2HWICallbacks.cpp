@@ -524,7 +524,7 @@ void QCamera2HardwareInterface::preview_stream_cb_routine(mm_camera_super_buf_t 
     if (pme->mDataCb != NULL && pme->msgTypeEnabledWithLock(CAMERA_MSG_PREVIEW_FRAME) > 0) {
         camera_memory_t *previewMem = NULL;
         camera_memory_t *data = NULL;
-        int previewBufSize;
+        size_t previewBufSize;
         cam_dimension_t preview_dim;
         cam_format_t previewFmt;
         stream->getFrameDimension(preview_dim);
@@ -537,21 +537,26 @@ void QCamera2HardwareInterface::preview_stream_cb_routine(mm_camera_super_buf_t 
             (previewFmt == CAM_FORMAT_YUV_420_NV12) ||
             (previewFmt == CAM_FORMAT_YUV_420_YV12)) {
             if(previewFmt == CAM_FORMAT_YUV_420_YV12) {
-                previewBufSize = ((preview_dim.width+15)/16) * 16 * preview_dim.height +
-                                 ((preview_dim.width/2+15)/16) * 16* preview_dim.height;
-                } else {
-                    previewBufSize = preview_dim.width * preview_dim.height * 3/2;
-                }
-            if(previewBufSize != memory->getSize(idx)) {
+                previewBufSize = (((size_t)preview_dim.width + 15) / 16) * 16 *
+                            (size_t)preview_dim.height +
+                        (((size_t)preview_dim.width / 2 + 15) / 16) * 16 *
+                            (size_t)preview_dim.height;
+            } else {
+                previewBufSize = (size_t)preview_dim.width *
+                        (size_t)preview_dim.height * 3 / 2;
+            }
+            ssize_t bufSize = memory->getSize(idx);
+            if((BAD_INDEX != bufSize) && (previewBufSize != (size_t)bufSize)) {
                 previewMem = pme->mGetMemory(memory->getFd(idx),
-                           previewBufSize, 1, pme->mCallbackCookie);
+                        previewBufSize, 1, pme->mCallbackCookie);
                 if (!previewMem || !previewMem->data) {
                     ALOGE("%s: mGetMemory failed.\n", __func__);
                 } else {
                     data = previewMem;
                 }
-            } else
+            } else {
                 data = memory->getMemory(idx, false);
+            }
         } else {
             data = memory->getMemory(idx, false);
             ALOGE("%s: Invalid preview format, buffer size in preview callback may be wrong.", __func__);
