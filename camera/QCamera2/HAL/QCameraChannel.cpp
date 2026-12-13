@@ -371,7 +371,7 @@ int32_t QCameraChannel::stop()
         }
     }
     if (linkedIdx > 0) {
-        mStreams.removeAt((ssize_t)linkedIdx);
+        mStreams.removeAt((size_t)linkedIdx);
     }
 
     rc = m_camOps->stop_channel(m_camHandle, m_handle);
