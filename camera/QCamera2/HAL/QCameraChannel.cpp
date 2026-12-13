@@ -358,7 +358,7 @@ int32_t QCameraChannel::start()
 int32_t QCameraChannel::stop()
 {
     int32_t rc = NO_ERROR;
-    int linkedIdx = -1;
+    ssize_t linkedIdx = -1;
 
     for (size_t i = 0; i < mStreams.size(); i++) {
         if (mStreams[i] != NULL) {
@@ -366,12 +366,12 @@ int32_t QCameraChannel::stop()
                    mStreams[i]->stop();
                } else {
                    // Remove linked stream from stream list
-                   linkedIdx = i;
+                   linkedIdx = (ssize_t)i;
                }
         }
     }
     if (linkedIdx > 0) {
-        mStreams.removeAt(linkedIdx);
+        mStreams.removeAt((ssize_t)linkedIdx);
     }
 
     rc = m_camOps->stop_channel(m_camHandle, m_handle);
@@ -517,7 +517,7 @@ int32_t QCameraChannel::UpdateStreamBasedParameters(QCameraParameters &param)
     if (param.isPreviewFlipChanged()) {
         // try to find preview stream
         for (size_t i = 0; i < mStreams.size(); i++) {
-            if ((mStreams[i] != NULL) &&
+            if (mStreams[i] != NULL &&
                     (m_handle == mStreams[i]->getChannelHandle()) &&
                     (mStreams[i]->isTypeOf(CAM_STREAM_TYPE_PREVIEW) ||
                     (mStreams[i]->isOrignalTypeOf(CAM_STREAM_TYPE_PREVIEW))) ) {
@@ -536,7 +536,7 @@ int32_t QCameraChannel::UpdateStreamBasedParameters(QCameraParameters &param)
     if (param.isVideoFlipChanged()) {
         // try to find video stream
         for (size_t i = 0; i < mStreams.size(); i++) {
-            if ((mStreams[i] != NULL) &&
+            if (mStreams[i] != NULL &&
                     (m_handle == mStreams[i]->getChannelHandle()) &&
                     (mStreams[i]->isTypeOf(CAM_STREAM_TYPE_VIDEO) ||
                     (mStreams[i]->isOrignalTypeOf(CAM_STREAM_TYPE_VIDEO))) ) {
@@ -1157,7 +1157,6 @@ int32_t QCameraReprocessChannel::doReprocessOffline(
     }
 
     // find meta data stream and index of meta data frame in the superbuf
-    uint8_t meta_buf_index = -1;
     mm_camera_buf_def_t *meta_buf = NULL;
     QCameraStream *pStream = NULL;
     for (uint32_t i = 0; i < frame->num_bufs; i++) {
@@ -1178,7 +1177,7 @@ int32_t QCameraReprocessChannel::doReprocessOffline(
                 continue;
             }
 
-            meta_buf_index = 0;
+            uint32_t meta_buf_index = 0;
             if (NULL != meta_buf) {
                 rc = pStream->mapBuf(CAM_MAPPING_BUF_TYPE_OFFLINE_META_BUF,
                                      meta_buf_index,
@@ -1196,7 +1195,7 @@ int32_t QCameraReprocessChannel::doReprocessOffline(
             mappedBuffer.type = CAM_MAPPING_BUF_TYPE_OFFLINE_META_BUF;
             mOfflineBuffers.push_back(mappedBuffer);
 
-            int buf_index = 1;
+            uint32_t buf_index = 1;
             rc = pStream->mapBuf(CAM_MAPPING_BUF_TYPE_OFFLINE_INPUT_BUF,
                                  buf_index,
                                  -1,
