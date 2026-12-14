@@ -1043,7 +1043,7 @@ QCamera2HardwareInterface::QCamera2HardwareInterface(uint32_t cameraId)
       mMetadataJob(-1),
       mReprocJob(-1),
       mRawdataJob(-1),
-      mPreviewFrameSkipValid(0)
+      mPreviewFrameSkipValid(0),
       mVideoMem(NULL)
 {
     getLogLevel();
