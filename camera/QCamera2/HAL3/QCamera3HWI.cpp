@@ -1888,6 +1888,8 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     int rc = 0;
     CameraMetadata staticInfo;
 
+    ALOGE("HAL3: %s: E id=%d", __func__, cameraId);
+
     /* android.info: hardware level */
     uint8_t supportedHardwareLevel = ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL_FULL;
     staticInfo.update(ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL,
@@ -2222,6 +2224,8 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
                       size);
 */
     gStaticMetadata[cameraId] = staticInfo.release();
+    ALOGE("HAL3: %s: X id=%d rc=%d staticInfo=%p", __func__, cameraId, rc,
+          (void*)gStaticMetadata[cameraId]);
     return rc;
 }
 
@@ -2520,11 +2524,14 @@ int QCamera3HardwareInterface::getCamInfo(uint32_t cameraId,
     ATRACE_CALL();
     int rc = 0;
 
+    ALOGE("HAL3: %s: E id=%d", __func__, cameraId); 
+
     pthread_mutex_lock(&gCamLock);
     if (NULL == gCamCapability[cameraId]) {
         rc = initCapabilities(cameraId);
         if (rc < 0) {
             pthread_mutex_unlock(&gCamLock);
+            ALOGE("HAL3: %s: X early: initCapabilities failed rc=%d", __func__, rc);
             return rc;
         }
     }
@@ -2532,7 +2539,8 @@ int QCamera3HardwareInterface::getCamInfo(uint32_t cameraId,
     if (NULL == gStaticMetadata[cameraId]) {
         rc = initStaticMetadata(cameraId);
         if (rc < 0) {
-            pthread_mutex_unlock(&gCamLock);        
+            pthread_mutex_unlock(&gCamLock);
+            ALOGE("HAL3: %s: X early: initStaticMetadata failed rc=%d", __func__, rc);      
             return rc;
         }
     }
@@ -2556,6 +2564,11 @@ int QCamera3HardwareInterface::getCamInfo(uint32_t cameraId,
     info->orientation = (int)gCamCapability[cameraId]->sensor_mount_angle;
     info->device_version = CAMERA_DEVICE_API_VERSION_3_2;
     info->static_camera_characteristics = gStaticMetadata[cameraId];
+
+    ALOGE("HAL3: %s: X id=%d rc=%d dev_ver=%d facing=%d orientation=%d meta=%p",
+          __func__, cameraId, rc, info->device_version,
+          info->facing, info->orientation,
+          (void*)info->static_camera_characteristics);
 
     pthread_mutex_unlock(&gCamLock);
 

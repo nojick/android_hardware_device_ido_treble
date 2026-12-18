@@ -71,6 +71,8 @@ QCamera2Factory::QCamera2Factory()
     property_get("persist.camera.HAL3.enabled", prop, "0");
     int isHAL3Enabled = atoi(prop);
 
+    ALOGE("HAL3: %s: E: numCameras=%d HAL3enabled=%d", __func__, mNumOfCameras, isHAL3Enabled);
+
     if ((mNumOfCameras > 0) && (mNumOfCameras <= MM_CAMERA_MAX_NUM_SENSORS)) {
         mHalDescriptors = new hal_desc[mNumOfCameras];
         if ( NULL != mHalDescriptors) {
@@ -80,8 +82,10 @@ QCamera2Factory::QCamera2Factory()
                 mHalDescriptors[i].cameraId = cameraId;
                 if (isHAL3Enabled) {
                     mHalDescriptors[i].device_version = CAMERA_DEVICE_API_VERSION_3_0;
+                    ALOGE("HAL3: %s: desc[%d] set to HAL3 (3.0)", __func__, i);
                 } else {
                     mHalDescriptors[i].device_version = CAMERA_DEVICE_API_VERSION_1_0;
+                    ALOGE("HAL3: %s: desc[%d] set to HAL1 (1.0)", __func__, i);
                 }
                 //Query camera at this point in order
                 //to avoid any delays during subsequent
@@ -237,11 +241,16 @@ int QCamera2Factory::getCameraInfo(int camera_id, struct camera_info *info)
         ALOGE("%s : Hal descriptor table is not initialized!", __func__);
         return NO_INIT;
     }
+    
+    ALOGE("HAL3: %s: id=%d device_version=%d, dispatching", __func__, camera_id,
+          mHalDescriptors[camera_id].device_version);
 
     if ( mHalDescriptors[camera_id].device_version == CAMERA_DEVICE_API_VERSION_3_0 ) {
         rc = QCamera3HardwareInterface::getCamInfo(mHalDescriptors[camera_id].cameraId, info);
+        ALOGE("HAL3: %s: id=%d HAL3 getCamInfo returned rc=%d", __func__, camera_id, rc);
     } else if (mHalDescriptors[camera_id].device_version == CAMERA_DEVICE_API_VERSION_1_0) {
         rc = QCamera2HardwareInterface::getCapabilities(mHalDescriptors[camera_id].cameraId, info);
+        ALOGE("HAL3: %s: id=%d HAL1 getCapabilities returned rc=%d", __func__, camera_id, rc);
     } else {
         ALOGE("%s: Device version for camera id %d invalid %d",
               __func__,
@@ -300,6 +309,8 @@ int QCamera2Factory::cameraDeviceOpen(int camera_id,
     }
 
     if ( mHalDescriptors[camera_id].device_version == CAMERA_DEVICE_API_VERSION_3_0 ) {
+    ALOGE("HAL3: %s: E id=%d, device_version=%d", __func__, camera_id,
+          mHalDescriptors[camera_id].device_version);
         QCamera3HardwareInterface *hw = new QCamera3HardwareInterface(mHalDescriptors[camera_id].cameraId,
                 mCallbacks);
         if (!hw) {
@@ -307,6 +318,7 @@ int QCamera2Factory::cameraDeviceOpen(int camera_id,
             return NO_MEMORY;
         }
         rc = hw->openCamera(hw_device);
+         ALOGE("HAL3: %s: QCamera3HWI::openCamera returned rc=%d", __func__, rc);
         if (rc != 0) {
             delete hw;
         }
