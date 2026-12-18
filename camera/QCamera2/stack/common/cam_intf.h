@@ -132,7 +132,7 @@ typedef struct{
 
     uint8_t video_stablization_supported; /* flag id video stablization is supported */
 
-    size_t picture_sizes_tbl_cnt;                           /* picture sizes table size */
+    size_t picture_sizes_tbl_cnt;                          /* picture sizes table size */
     cam_dimension_t picture_sizes_tbl[MAX_SIZES_CNT];       /* picture sizes table */
 
     /* capabilities specific to HAL 1 */
