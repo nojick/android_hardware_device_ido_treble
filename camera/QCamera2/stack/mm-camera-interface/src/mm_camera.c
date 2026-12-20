@@ -1191,7 +1191,7 @@ int32_t mm_camera_request_super_buf(mm_camera_obj_t *my_obj,
 
         rc = mm_channel_fsm_fn(ch_obj,
                                MM_CHANNEL_EVT_REQUEST_SUPER_BUF,
-                               (void *)num_buf_requested,
+                               (void *)&num_buf_requested,
                                NULL);
     } else {
         pthread_mutex_unlock(&my_obj->cam_lock);
@@ -1882,13 +1882,13 @@ int32_t mm_camera_channel_advanced_capture(mm_camera_obj_t *my_obj,
             case MM_CAMERA_MTF_BRACKETING:
                 rc = mm_channel_fsm_fn(ch_obj,
                                        MM_CHANNEL_EVT_MTF_BRACKETING,
-                                       (void *)start_flag,
+                                       (void *)&start_flag,
                                        NULL);
                 break;
             case MM_CAMERA_ZOOM_1X:
                 rc = mm_channel_fsm_fn(ch_obj,
                                        MM_CHANNEL_EVT_ZOOM_1X,
-                                       (void *)start_flag,
+                                       (void *)&start_flag,
                                        NULL);
                 break;
             default:
