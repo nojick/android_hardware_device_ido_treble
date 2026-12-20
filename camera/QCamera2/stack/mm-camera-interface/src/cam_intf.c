@@ -28,10 +28,6 @@
  */
 
 #include "cam_intf.h"
-#define LOG_TAG "CamIntf"
-#include <log/log.h>
-
-static uint8_t s_parm_dummy[PARAM_TABLE_ENTRY_SIZE] = {0};
 
 void *POINTER_OF_PARAM(cam_intf_parm_type_t PARAM_ID,
                  void *table_ptr)
@@ -48,7 +44,6 @@ void *POINTER_OF_PARAM(cam_intf_parm_type_t PARAM_ID,
       curr_param = GET_NEXT_PARAM(curr_param, parm_entry_type_new_t);
     }
     curr_param = (parm_entry_type_new_t *)&TABLE_PTR->entry[0];
-    ALOGE("%s: param %d not found, returning dummy", __func__, PARAM_ID);
-    return s_parm_dummy;
+    return NULL;
 }
 

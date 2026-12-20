@@ -9486,21 +9486,15 @@ int32_t QCameraParameters::updateRAW(cam_dimension_t max_dim)
     }
 
     rc = commitGetBatch();
-    cam_dimension_t *p_raw_dim = (cam_dimension_t *)POINTER_OF_PARAM(
-            CAM_INTF_PARM_RAW_DIMENSION, m_pParamBuf);
-    if (p_raw_dim == NULL) {
-        ALOGE("%s: RAW dimension not found in get batch, using capability value",
-              __func__);
+    if (rc != NO_ERROR) {
+        ALOGE("%s:Failed to get commit CAM_INTF_PARM_RAW_DIMENSION", __func__);
+        return rc;
+    }
+    memcpy(&raw_dim,POINTER_OF_PARAM(CAM_INTF_PARM_RAW_DIMENSION,m_pParamBuf),sizeof(cam_dimension_t));
+    CDBG_HIGH("%s : RAW Dimension = %d X %d",__func__,raw_dim.width,raw_dim.height);
+    if (raw_dim.width == 0 || raw_dim.height == 0) {
+        ALOGE("%s: Error getting RAW size. Setting to Capability value",__func__);
         raw_dim = m_pCapability->raw_dim;
-    } else {
-        raw_dim = *p_raw_dim;
-        CDBG_HIGH("%s : RAW Dimension = %d X %d",
-                  __func__, raw_dim.width, raw_dim.height);
-        if (raw_dim.width == 0 || raw_dim.height == 0) {
-            ALOGE("%s: Error getting RAW size. Setting to Capability value",
-                  __func__);
-            raw_dim = m_pCapability->raw_dim;
-        }
     }
     setRawSize(raw_dim);
     return rc;
