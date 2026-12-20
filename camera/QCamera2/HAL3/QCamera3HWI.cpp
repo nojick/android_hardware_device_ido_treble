@@ -2107,7 +2107,7 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     int32_t scalar_formats[] = {HAL_PIXEL_FORMAT_YCbCr_420_888,
                                 HAL_PIXEL_FORMAT_BLOB,
                            HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED};
-    int scalar_formats_count = sizeof(scalar_formats)/sizeof(int32_t);
+    size_t scalar_formats_count = sizeof(scalar_formats) / sizeof(int32_t);
     staticInfo.update(ANDROID_SCALER_AVAILABLE_FORMATS,
                       scalar_formats,
                       scalar_formats_count);
@@ -2180,9 +2180,9 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     int32_t available_stream_configs_size = gCamCapability[cameraId]->picture_sizes_tbl_cnt *
                                     sizeof(scalar_formats)/sizeof(int32_t) * 4;
     int32_t available_stream_configs[available_stream_configs_size];
-    int idx = 0;
-    for (int j = 0; j < scalar_formats_count; j++) {
-        for (int i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
+    size_t idx = 0;
+    for (size_t j = 0; j < scalar_formats_count; j++) {
+        for (size_t i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
            available_stream_configs[idx] = scalar_formats[j];
            available_stream_configs[idx+1] = gCamCapability[cameraId]->picture_sizes_tbl[i].width;
            available_stream_configs[idx+2] = gCamCapability[cameraId]->picture_sizes_tbl[i].height;
@@ -2370,9 +2370,9 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     float optical_axis_angle[2];
     optical_axis_angle[0] = 0; //need to verify
     optical_axis_angle[1] = 0; //need to verify
-    staticInfo.update(ANDROID_LENS_OPTICAL_AXIS_ANGLE,
-                      optical_axis_angle,
-                      2);
+    //staticInfo.update(ANDROID_LENS_OPTICAL_AXIS_ANGLE,
+     //                 optical_axis_angle,
+     //                 2);
 
     uint8_t available_hot_pixel_modes[] = {ANDROID_HOT_PIXEL_MODE_FAST};
     staticInfo.update(ANDROID_HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES,
@@ -2407,13 +2407,13 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     int32_t avail_min_frame_durations_size = gCamCapability[cameraId]->picture_sizes_tbl_cnt *
                                                  sizeof(scalar_formats)/sizeof(int32_t) * 4;
     int64_t avail_min_frame_durations[avail_min_frame_durations_size];
-    int pos = 0;
-    for (int j = 0; j < scalar_formats_count; j++) {
-        for (int i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
+    size_t pos = 0;
+    for (size_t j = 0; j < scalar_formats_count; j++) {
+        for (size_t i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
            avail_min_frame_durations[pos]   = scalar_formats[j];
            avail_min_frame_durations[pos+1] = gCamCapability[cameraId]->picture_sizes_tbl[i].width;
            avail_min_frame_durations[pos+2] = gCamCapability[cameraId]->picture_sizes_tbl[i].height;
-           avail_min_frame_durations[pos+3] = gCamCapability[cameraId]->jpeg_min_duration[i];
+           avail_min_frame_durations[pos+3] = gCamCapability[cameraId]->min_duration[i];
            pos+=4;
         }
     }
@@ -2494,7 +2494,7 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
        ANDROID_LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION,
        ANDROID_LENS_INFO_HYPERFOCAL_DISTANCE, ANDROID_LENS_INFO_MINIMUM_FOCUS_DISTANCE,
        ANDROID_LENS_INFO_SHADING_MAP_SIZE, ANDROID_LENS_INFO_FOCUS_DISTANCE_CALIBRATION,
-       ANDROID_LENS_FACING, ANDROID_LENS_OPTICAL_AXIS_ANGLE,ANDROID_LENS_POSITION,
+       ANDROID_LENS_FACING, /*ANDROID_LENS_OPTICAL_AXIS_ANGLE,ANDROID_LENS_POSITION,*/
        ANDROID_REQUEST_MAX_NUM_OUTPUT_STREAMS, ANDROID_REQUEST_MAX_NUM_INPUT_STREAMS,
        ANDROID_REQUEST_PIPELINE_MAX_DEPTH, ANDROID_REQUEST_AVAILABLE_CAPABILITIES,
        ANDROID_REQUEST_AVAILABLE_REQUEST_KEYS, ANDROID_REQUEST_AVAILABLE_RESULT_KEYS,
