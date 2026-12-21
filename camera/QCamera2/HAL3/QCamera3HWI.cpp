@@ -2126,12 +2126,21 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
                       gCamCapability[cameraId]->picture_sizes_tbl_cnt);
 
     int32_t available_fps_ranges[MAX_SIZES_CNT * 2];
+if (gCamCapability[cameraId]->fps_ranges_tbl_cnt > 0) {
     makeFPSTable(gCamCapability[cameraId]->fps_ranges_tbl,
                  gCamCapability[cameraId]->fps_ranges_tbl_cnt,
                  available_fps_ranges);
     staticInfo.update(ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,
             available_fps_ranges,
             gCamCapability[cameraId]->fps_ranges_tbl_cnt * 2);
+} else {
+    /* TEMP: capability пустая, подставляем как в HAL1 (7500/30070 milli-fps) */
+    available_fps_ranges[0] = 7500;
+    available_fps_ranges[1] = 30070;
+    staticInfo.update(ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,
+            available_fps_ranges, 2);
+    ALOGE("HAL3: fps_ranges_tbl_cnt==0, using fallback 7500..30070");
+}
 
     camera_metadata_rational exposureCompensationStep = {
             gCamCapability[cameraId]->exp_compensation_step.numerator,
@@ -2404,7 +2413,10 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
                       available_hot_pixel_map_modes,
                       1);
 
-
+ALOGE("HAL3: pic_cnt=%u fps_cnt=%u min_dur0=%lld",
+      gCamCapability[cameraId]->picture_sizes_tbl_cnt,
+      gCamCapability[cameraId]->fps_ranges_tbl_cnt,
+      (long long)gCamCapability[cameraId]->min_duration[0]);
     int32_t avail_min_frame_durations_size = gCamCapability[cameraId]->picture_sizes_tbl_cnt *
                                                  sizeof(scalar_formats)/sizeof(int32_t) * 4;
     int64_t avail_min_frame_durations[avail_min_frame_durations_size];
@@ -2414,7 +2426,13 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
            avail_min_frame_durations[pos]   = scalar_formats[j];
            avail_min_frame_durations[pos+1] = gCamCapability[cameraId]->picture_sizes_tbl[i].width;
            avail_min_frame_durations[pos+2] = gCamCapability[cameraId]->picture_sizes_tbl[i].height;
-           avail_min_frame_durations[pos+3] = gCamCapability[cameraId]->min_duration[i];
+           int64_t dur = gCamCapability[cameraId]->min_duration[i];
+if (dur <= 0) {
+    dur = (scalar_formats[j] == HAL_PIXEL_FORMAT_BLOB)
+          ? 100000000LL    /* TEMP: JPEG ~10 fps */
+          : 33333333LL;    /* TEMP: 30 fps */
+}
+avail_min_frame_durations[pos+3] = dur;
            pos+=4;
         }
     }
