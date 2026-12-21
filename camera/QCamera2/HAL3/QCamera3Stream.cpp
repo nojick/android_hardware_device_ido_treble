@@ -246,6 +246,12 @@ int32_t QCamera3Stream::init(cam_stream_type_t streamType,
     int32_t rc = OK;
     mm_camera_stream_config_t stream_config;
 
+    if (streamType == CAM_STREAM_TYPE_DEFAULT) {
+        ALOGE("HAL3: stream_type==0 passed (fmt=%d %dx%d), forcing PREVIEW",
+              streamFormat, streamDim.width, streamDim.height);
+        streamType = CAM_STREAM_TYPE_PREVIEW;
+    }
+
     mHandle = mCamOps->add_stream(mCamHandle, mChannelHandle);
     if (!mHandle) {
         ALOGE("add_stream failed");
