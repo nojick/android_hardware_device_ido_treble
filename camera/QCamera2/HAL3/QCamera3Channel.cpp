@@ -530,6 +530,25 @@ int32_t QCamera3RegularChannel::initialize()
         return NO_INIT;
     }
 
+    cam_stream_type_t streamType = CAM_STREAM_TYPE_PREVIEW;
+
+    if (mCamera3Stream->stream_type == CAMERA3_STREAM_INPUT) {
+        streamType = CAM_STREAM_TYPE_SNAPSHOT;
+    } else if (mCamera3Stream->stream_type == CAMERA3_STREAM_BIDIRECTIONAL) {
+        streamType = CAM_STREAM_TYPE_PREVIEW;
+    } else if (mCamera3Stream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) {
+        streamType = CAM_STREAM_TYPE_VIDEO;
+    } else if (mCamera3Stream->usage & GRALLOC_USAGE_HW_CAMERA_ZSL) {
+        streamType = CAM_STREAM_TYPE_SNAPSHOT;
+    } else if (mCamera3Stream->stream_type == CAMERA3_STREAM_OUTPUT) {
+        streamType = CAM_STREAM_TYPE_PREVIEW;
+    } else {
+        ALOGE("%s: unsupported stream type %d", __func__, mCamera3Stream->stream_type);
+        return -EINVAL;
+    }
+    mStreamType = streamType;
+    ALOGE("HAL3: RegularChannel stream classified as type %d", streamType);
+
     if (1 <= m_numStreams) {
         // Only one stream per channel supported in v3 Hal
         return NO_ERROR;
