@@ -646,6 +646,7 @@ int QCamera3GrallocMemory::registerBuffer(buffer_handle_t *buffer)
     mMemInfo[mBufferCount].fd =
             mPrivateHandle[mBufferCount]->fd;
     mMemInfo[mBufferCount].size =
+            ( /* FIXME: Should update ION interface */ size_t)
             mPrivateHandle[mBufferCount]->size;
     mMemInfo[mBufferCount].handle = ion_info_fd.handle;
 

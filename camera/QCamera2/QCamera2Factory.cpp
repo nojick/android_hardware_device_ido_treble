@@ -404,7 +404,7 @@ int QCamera2Factory::openLegacy(
         case CAMERA_DEVICE_API_VERSION_1_0:
         {
             QCamera2HardwareInterface *hw =
-                new QCamera2HardwareInterface(cameraId);
+                new QCamera2HardwareInterface((uint32_t)cameraId);
             if (!hw) {
                 ALOGE("%s: Allocation of hardware interface failed", __func__);
                 return NO_MEMORY;
