@@ -1634,8 +1634,8 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
              camMetadata.update(ANDROID_CONTROL_MODE, mode, 1);
              break;
           }
-          case CAM_INTF_META_EDGE_MODE: {
-             uint8_t  *edgeMode = (uint8_t *)POINTER_OF(CAM_INTF_META_EDGE_MODE, metadata);
+          case CAM_INTF_META_EDGE: {
+             uint8_t  *edgeMode = (uint8_t *)POINTER_OF(CAM_INTF_META_EDGE, metadata);
              camMetadata.update(ANDROID_EDGE_MODE, edgeMode, 1);
              break;
           }
@@ -1717,7 +1717,6 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
           case CAM_INTF_META_SENSOR_EXPOSURE_TIME:{
              int64_t  *sensorExpTime =
                 (int64_t *)POINTER_OF(CAM_INTF_META_SENSOR_EXPOSURE_TIME, metadata);
-             mMetadataResponse.exposure_time = *sensorExpTime;
              CDBG("%s: sensorExpTime = %lld", __func__, *sensorExpTime);
              camMetadata.update(ANDROID_SENSOR_EXPOSURE_TIME , sensorExpTime, 1);
              break;
@@ -1772,74 +1771,6 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
                                   (int32_t*)sharpnessMap->sharpness,
                                   CAM_MAX_MAP_WIDTH*CAM_MAX_MAP_HEIGHT);
                break;
-          }
-          case CAM_INTF_META_LENS_SHADING_MAP: {
-               cam_lens_shading_map_t *lensShadingMap = (cam_lens_shading_map_t *)
-               POINTER_OF(CAM_INTF_META_LENS_SHADING_MAP, metadata);
-               int map_height = gCamCapability[mCameraId]->lens_shading_map_size.height;
-               int map_width  = gCamCapability[mCameraId]->lens_shading_map_size.width;
-               camMetadata.update(ANDROID_STATISTICS_LENS_SHADING_MAP,
-                                  (float*)lensShadingMap->lens_shading,
-                                  4*map_width*map_height);
-               break;
-          }
-          case CAM_INTF_META_TONEMAP_CURVES:{
-             //Populate CAM_INTF_META_TONEMAP_CURVES
-             /* ch0 = G, ch 1 = B, ch 2 = R*/
-             cam_rgb_tonemap_curves *tonemap = (cam_rgb_tonemap_curves *)
-             POINTER_OF(CAM_INTF_META_TONEMAP_CURVES, metadata);
-             camMetadata.update(ANDROID_TONEMAP_CURVE_GREEN,
-                                (float*)tonemap->curves[0].tonemap_points,
-                                tonemap->tonemap_points_cnt * 2);
-
-             camMetadata.update(ANDROID_TONEMAP_CURVE_BLUE,
-                                (float*)tonemap->curves[1].tonemap_points,
-                                tonemap->tonemap_points_cnt * 2);
-
-             camMetadata.update(ANDROID_TONEMAP_CURVE_RED,
-                                (float*)tonemap->curves[2].tonemap_points,
-                                tonemap->tonemap_points_cnt * 2);
-             break;
-          }
-          case CAM_INTF_META_COLOR_CORRECT_GAINS:{
-             cam_color_correct_gains_t *colorCorrectionGains = (cam_color_correct_gains_t*)
-             POINTER_OF(CAM_INTF_META_COLOR_CORRECT_GAINS, metadata);
-             camMetadata.update(ANDROID_COLOR_CORRECTION_GAINS, colorCorrectionGains->gains, 4);
-             break;
-          }
-          case CAM_INTF_META_COLOR_CORRECT_TRANSFORM:{
-              cam_color_correct_matrix_t *colorCorrectionMatrix = (cam_color_correct_matrix_t*)
-              POINTER_OF(CAM_INTF_META_COLOR_CORRECT_TRANSFORM, metadata);
-              camMetadata.update(ANDROID_COLOR_CORRECTION_TRANSFORM,
-                       (camera_metadata_rational_t*)colorCorrectionMatrix->transform_matrix, 3*3);
-              break;
-          }
-          case CAM_INTF_META_PRED_COLOR_CORRECT_GAINS:{
-             cam_color_correct_gains_t *predColorCorrectionGains = (cam_color_correct_gains_t*)
-             POINTER_OF(CAM_INTF_META_PRED_COLOR_CORRECT_GAINS, metadata);
-             camMetadata.update(ANDROID_STATISTICS_PREDICTED_COLOR_GAINS,
-                       predColorCorrectionGains->gains, 4);
-             break;
-          }
-          case CAM_INTF_META_PRED_COLOR_CORRECT_TRANSFORM:{
-             cam_color_correct_matrix_t *predColorCorrectionMatrix = (cam_color_correct_matrix_t*)
-                   POINTER_OF(CAM_INTF_META_PRED_COLOR_CORRECT_TRANSFORM, metadata);
-             camMetadata.update(ANDROID_STATISTICS_PREDICTED_COLOR_TRANSFORM,
-                                  (camera_metadata_rational_t*)predColorCorrectionMatrix->transform_matrix, 3*3);
-             break;
-
-          }
-          case CAM_INTF_META_BLACK_LEVEL_LOCK:{
-             uint8_t *blackLevelLock = (uint8_t*)
-               POINTER_OF(CAM_INTF_META_BLACK_LEVEL_LOCK, metadata);
-             camMetadata.update(ANDROID_BLACK_LEVEL_LOCK, blackLevelLock, 1);
-             break;
-          }
-          case CAM_INTF_META_SCENE_FLICKER:{
-             uint8_t *sceneFlicker = (uint8_t*)
-             POINTER_OF(CAM_INTF_META_SCENE_FLICKER, metadata);
-             camMetadata.update(ANDROID_STATISTICS_SCENE_FLICKER, sceneFlicker, 1);
-             break;
           }
           case CAM_INTF_PARM_LED_MODE:
              break;

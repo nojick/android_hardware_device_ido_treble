@@ -1487,6 +1487,12 @@ typedef struct {
     uint8_t af_mode;
 } cam_scene_mode_overrides_t;
 
+typedef enum {
+    CAM_FACE_DETECT_MODE_OFF,
+    CAM_FACE_DETECT_MODE_SIMPLE,
+    CAM_FACE_DETECT_MODE_FULL,
+} cam_face_detect_mode_t;
+
 typedef struct {
     int32_t left;
     int32_t top;
