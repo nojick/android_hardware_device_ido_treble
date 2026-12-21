@@ -388,7 +388,7 @@ typedef struct mm_jpeg_obj_t {
   void *adsprpc_lib_handle;
 #endif
 
-  int work_buf_cnt;
+  uint32_t work_buf_cnt;
 
   uint32_t num_sessions;
 
