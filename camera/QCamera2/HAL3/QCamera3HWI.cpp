@@ -1298,14 +1298,14 @@ int QCamera3HardwareInterface::processCaptureRequest(
                 mParameters);
         }
 
-        ALOGD("%s: Start META Channel", __func__);
+        CDBG_HIGH("%s: Start META Channel", __func__);
         mMetadataChannel->start();
 
         //First initialize all streams
         for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
             it != mStreamInfo.end(); it++) {
             QCamera3Channel *channel = (QCamera3Channel *)(*it)->stream->priv;
-            ALOGD("%s: Start Regular Channel mask=%d", __func__, channel->getStreamTypeMask());
+            CDBG_HIGH("%s: Start Regular Channel mask=%d", __func__, channel->getStreamTypeMask());
             rc = channel->initialize();
             if (NO_ERROR != rc) {
                 ALOGE("%s : Channel initialization failed %d", __func__, rc);
