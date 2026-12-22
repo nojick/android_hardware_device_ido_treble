@@ -547,7 +547,10 @@ int32_t QCamera3RegularChannel::initialize()
         return -EINVAL;
     }
     mStreamType = streamType;
-    ALOGE("HAL3: RegularChannel stream classified as type %d", streamType);
+    ALOGE("HAL3: RegularChannel stream classified as type %d "
+      "(stream_type=%d usage=0x%x fmt=%d %dx%d)",
+      streamType, mCamera3Stream->stream_type, mCamera3Stream->usage,
+      mCamera3Stream->format, mCamera3Stream->width, mCamera3Stream->height);
 
     if (1 <= m_numStreams) {
         // Only one stream per channel supported in v3 Hal
