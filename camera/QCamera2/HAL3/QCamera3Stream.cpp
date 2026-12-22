@@ -554,25 +554,18 @@ int32_t QCamera3Stream::bufDone(uint32_t index)
             return NO_INIT;
         }
 
-        ssize_t bufSize = mStreamBufs->getSize(index);
+        rc = mMemOps->map_ops(index, -1, mStreamBufs->getFd(index),
+                mStreamBufs->getSize(index), mMemOps->userdata);
+        if (rc < 0) {
+            ALOGE("%s: Failed to map camera buffer %d", __func__, index);
+            return rc;
+        }
 
-        if (BAD_INDEX != bufSize) {
-            rc = mMemOps->map_ops(index, -1, mStreamBufs->getFd(index),
-                    (size_t)bufSize, mMemOps->userdata);
-            if (rc < 0) {
-                ALOGE("%s: Failed to map camera buffer %d", __func__, index);
-                return rc;
-            }
-
-            rc = mStreamBufs->getBufDef(mFrameLenOffset, mBufDefs[index], index);
-            if (NO_ERROR != rc) {
-                ALOGE("%s: Couldn't find camera buffer definition", __func__);
-                mMemOps->unmap_ops(index, -1, mMemOps->userdata);
-                return rc;
-            }
-        } else {
-            ALOGE("Failed to retrieve buffer size (bad index)");
-            return INVALID_OPERATION;
+        rc = mStreamBufs->getBufDef(mFrameLenOffset, mBufDefs[index], index);
+        if (NO_ERROR != rc) {
+            ALOGE("%s: Couldn't find camera buffer definition", __func__);
+            mMemOps->unmap_ops(index, -1, mMemOps->userdata);
+            return rc;
         }
     }
 
@@ -632,8 +625,6 @@ int32_t QCamera3Stream::getBufs(cam_frame_len_offset_t *offset,
             for (uint32_t j = 0; j < i; j++) {
                 ops_tbl->unmap_ops(j, -1, ops_tbl->userdata);
             }
-        } else {
-            ALOGE("Failed to retrieve buffer size (bad index)");
             return INVALID_OPERATION;
         }
     }
