@@ -27,7 +27,7 @@
  *
  */
 
-#define LOG_TAG "QCameraHWI_Mem"
+#define LOG_TAG "QCamera3HWI_Mem"
 
 #include <string.h>
 #include <fcntl.h>
