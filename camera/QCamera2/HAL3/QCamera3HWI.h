@@ -213,6 +213,7 @@ private:
     } RequestedBufferInfo;
     typedef struct {
         uint32_t frame_number;
+        bool shutterNotified;   /* shutter уже отправлен клиенту */
         uint32_t num_buffers;
         int32_t request_id;
         List<RequestedBufferInfo> buffers;

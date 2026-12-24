@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <utils/Log.h>
+#include <utils/Timers.h>
 #include <utils/Errors.h>
 #include <utils/Trace.h>
 #include <ui/Fence.h>
@@ -59,7 +60,7 @@ cam_capability_t *gCamCapability[MM_CAMERA_MAX_NUM_SENSORS];
 parm_buffer_t *prevSettings;
 const camera_metadata_t *gStaticMetadata[MM_CAMERA_MAX_NUM_SENSORS];
 static pthread_mutex_t gCamLock = PTHREAD_MUTEX_INITIALIZER;
-volatile uint32_t gCamHal3LogLevel = 1;
+volatile uint32_t gCamHal3LogLevel = 2;
 
 pthread_mutex_t QCamera3HardwareInterface::mCameraSessionLock =
     PTHREAD_MUTEX_INITIALIZER;
@@ -914,13 +915,19 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             (frame_number - i->frame_number) * NSEC_PER_33MSEC;
 
         // Send shutter notify to frameworks
-        notify_msg.type = CAMERA3_MSG_SHUTTER;
-        notify_msg.message.shutter.frame_number = i->frame_number;
-        notify_msg.message.shutter.timestamp = current_capture_time;
-        mCallbackOps->notify(mCallbackOps, &notify_msg);
+        /* Shutter уже ушёл с первым буфером — второй не шлём */
+        if (!i->shutterNotified) {
+            notify_msg.type = CAMERA3_MSG_SHUTTER;
+            notify_msg.message.shutter.frame_number = i->frame_number;
+            notify_msg.message.shutter.timestamp = current_capture_time;
+            mCallbackOps->notify(mCallbackOps, &notify_msg);
+            i->shutterNotified = true;
+            /* Слот inflight освобождаем ровно один раз на кадр */
+            mPendingRequest--;
+        }
         CDBG("%s: notify frame_number = %d, capture_time = %lld", __func__,
                 i->frame_number, capture_time);
-        mPendingRequest--;
+
         // Check whether any stream buffer corresponding to this is dropped or not
         // If dropped, then send the ERROR_BUFFER for the corresponding stream
         if (cam_frame_drop.frame_dropped) {
@@ -1189,6 +1196,22 @@ void QCamera3HardwareInterface::handleBufferWithLock(
                 }
             }
         }
+
+        /* Shutter уходит с первым буфером — клиент не ждёт меты */
+        if (!i->shutterNotified) {
+            camera3_notify_msg_t notify_shutter;
+            notify_shutter.type = CAMERA3_MSG_SHUTTER;
+            notify_shutter.message.shutter.frame_number = frame_number;
+            notify_shutter.message.shutter.timestamp =
+                    systemTime(CLOCK_BOOTTIME);
+            mCallbackOps->notify(mCallbackOps, &notify_shutter);
+            i->shutterNotified = true;
+            /* Слот inflight освобождаем здесь же, ровно один раз на кадр */
+            mPendingRequest--;
+            unblockRequestIfNecessary();
+            ALOGE("%s: early shutter frame %d, pending %d", __func__,
+                    frame_number, mPendingRequest);
+        }
     }
 }
 
@@ -1318,18 +1341,6 @@ int QCamera3HardwareInterface::processCaptureRequest(
                 return rc;
             }
         }
-        //Then start them
-        for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
-            it != mStreamInfo.end(); it++) {
-            QCamera3Channel *channel = (QCamera3Channel *)(*it)->stream->priv;
-            CDBG_HIGH("%s: Start Regular Channel mask=%d", __func__, channel->getStreamTypeMask());
-            rc = channel->start();
-            if (rc < 0) {
-                ALOGE("%s: channel start failed", __func__);
-                pthread_mutex_unlock(&mMutex);
-                return rc;
-            }
-        }
     }
 
     uint32_t frameNumber = request->frame_number;
@@ -1390,6 +1401,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
     /* Update pending request list and pending buffers map */
     PendingRequestInfo pendingRequest;
     pendingRequest.frame_number = frameNumber;
+    pendingRequest.shutterNotified = false;
     pendingRequest.num_buffers = request->num_output_buffers;
     pendingRequest.request_id = request_id;
     pendingRequest.blob_request = blob_request;
@@ -1502,12 +1514,11 @@ int QCamera3HardwareInterface::processCaptureRequest(
     }
     //Block on conditional variable
     mPendingRequest++;
-    do {
+    while (mPendingRequest >= kMaxInFlight) {
         if (!isValidTimeout) {
             ALOGV("%s: Blocking on conditional wait", __func__);
             pthread_cond_wait(&mRequestCond, &mMutex);
-        }
-        else {
+        } else {
             ALOGV("%s: Blocking on timed conditional wait", __func__);
             rc = pthread_cond_timedwait(&mRequestCond, &mMutex, &ts);
             if (rc == ETIMEDOUT) {
@@ -1517,7 +1528,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
             }
         }
         ALOGV("%s: Unblocked", __func__);
-    }while (mPendingRequest >= kMaxInFlight);
+    }
 
     pthread_mutex_unlock(&mMutex);
 
@@ -1739,16 +1750,7 @@ int QCamera3HardwareInterface::flush()
             return rc;
         }
     }
-    for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
-        it != mStreamInfo.end(); it++) {
-        QCamera3Channel *channel = (QCamera3Channel *)(*it)->stream->priv;
-        rc = channel->start();
-        if (rc < 0) {
-            ALOGE("%s: channel start failed", __func__);
-            pthread_mutex_unlock(&mMutex);
-            return rc;
-        }
-    }
+
 /*
     if (mSupportChannel) {
         rc = mSupportChannel->start();

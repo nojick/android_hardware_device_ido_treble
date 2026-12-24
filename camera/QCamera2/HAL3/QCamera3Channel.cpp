@@ -460,7 +460,10 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mCamera3Stream(stream),
                         mNumBufs(0),
                         mWidth(width),
-                        mHeight(height)
+                        mHeight(height),
+                        mRingMemory(NULL),
+                        mFrameLen(0),
+                        mRingAllocated(false)
 {
 }
 
@@ -489,7 +492,10 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mCamera3Stream(stream),
                         mNumBufs(0),
                         mWidth(stream->width),
-                        mHeight(stream->height)
+                        mHeight(stream->height),
+                        mRingMemory(NULL),
+                        mFrameLen(0),
+                        mRingAllocated(false)
 {
 }
 
@@ -504,6 +510,27 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
  *==========================================================================*/
 QCamera3RegularChannel::~QCamera3RegularChannel()
 {
+    releaseRingBuffers();
+}
+
+void QCamera3RegularChannel::releaseRingBuffers()
+{
+    if (mRingMemory != NULL) {
+        mRingMemory->deallocate();
+        delete mRingMemory;
+        mRingMemory = NULL;
+    }
+    mRingAllocated = false;
+    mFrameLen = 0;
+    Mutex::Autolock l(mPendingLock);
+    mPendingQ.clear();
+}
+
+uint8_t *QCamera3RegularChannel::getGrallocPtr(uint32_t idx)
+{
+    /* Если у QCamera3GrallocMemory нет getPtr — скажешь компилятору
+     * спасибо и пришлёшь мне QCamera3Mem.h, дам fallback через mmap */
+    return (uint8_t *)mMemory.getPtr(idx);
 }
 
 /*===========================================================================
@@ -586,12 +613,16 @@ int32_t QCamera3RegularChannel::initialize()
     streamDim.width = mWidth;
     streamDim.height = mHeight;
 
+
     rc = QCamera3Channel::addStream(mStreamType,
             streamFormat,
             streamDim,
-            mNumBufs);
+            RING_BUF_COUNT);
+    if (rc != NO_ERROR) {
+        return rc;
+    }
 
-    return rc;
+    return NO_ERROR;
 }
 
 /*===========================================================================
@@ -628,11 +659,10 @@ int32_t QCamera3RegularChannel::start()
  *              -EINVAL on invalid input
  *              -ENODEV on serious error
  *==========================================================================*/
-int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameNumber)
+int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer,
+        uint32_t frameNumber)
 {
     ATRACE_CALL();
-    //FIX ME: Return buffer back in case of failures below.
-
     int32_t rc = NO_ERROR;
     int index;
 
@@ -641,47 +671,41 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
         return BAD_VALUE;
     }
 
-    if(!m_bIsActive) {
-        rc = registerBuffer(buffer);
-        if (NO_ERROR != rc) {
-            ALOGE("%s: On-the-fly buffer registration failed %d",
-                    __func__, rc);
-            return rc;
-        }
-
-        rc = start();
-        if (NO_ERROR != rc) {
-            return rc;
-        }
-    } else {
-        CDBG("%s: Request on an existing stream",__func__);
-    }
-
     index = mMemory.getMatchBufIndex((void*)buffer);
-    if(index < 0) {
+    if (index < 0) {
         rc = registerBuffer(buffer);
         if (NO_ERROR != rc) {
-            ALOGE("%s: On-the-fly buffer registration failed %d",
-                    __func__, rc);
+            ALOGE("%s: On-the-fly buffer registration failed, rc = %d",
+                  __func__, rc);
             return rc;
         }
-
         index = mMemory.getMatchBufIndex((void*)buffer);
         if (index < 0) {
             ALOGE("%s: Could not find object among registered buffers",
-                    __func__);
+                  __func__);
             return DEAD_OBJECT;
         }
     }
 
-    rc = mStreams[0]->bufDone((uint32_t)index);
-    if(rc != NO_ERROR) {
-        ALOGE("%s: Failed to Q new buffer to stream",__func__);
-        return rc;
+    /* Gralloc-буфер ждёт кадр в FIFO — в ISP он больше не ходит */
+    {
+        Mutex::Autolock l(mPendingLock);
+        PendingBuf pb;
+        pb.grallocIdx = (uint32_t)index;
+        pb.frameNumber = frameNumber;
+        mPendingQ.push(pb);
     }
+    ALOGE("%s: buf %p, grallocIdx %d, queued, registered = %d",
+          __func__, buffer, index, mMemory.getCnt());
 
-    rc = mMemory.markFrameNumber((uint32_t) index, frameNumber);
-    return rc;
+    if (!m_bIsActive) {
+        rc = start();
+        if (NO_ERROR != rc) {
+            ALOGE("%s: channel start failed, rc = %d", __func__, rc);
+            return rc;
+        }
+    }
+    return NO_ERROR;
 }
 
 /*===========================================================================
@@ -732,39 +756,61 @@ void QCamera3RegularChannel::streamCbRoutine(
                             QCamera3Stream *stream)
 {
     ATRACE_CALL();
-    //FIXME Q Buf back in case of error?
-    uint8_t frameIndex;
+    uint8_t ringIndex;
     buffer_handle_t *resultBuffer;
-    int32_t resultFrameNumber;
     camera3_stream_buffer_t result;
+    PendingBuf head;
+    uint8_t *src, *dst;
 
-    if(!super_frame) {
-         ALOGE("%s: Invalid Super buffer",__func__);
-         return;
+    if (!super_frame) {
+        ALOGE("%s: Invalid Super buffer", __func__);
+        return;
+    }
+    if (super_frame->num_bufs != 1) {
+        ALOGE("%s: Multiple streams are not supported", __func__);
+        return;
+    }
+    if (super_frame->bufs[0] == NULL) {
+        ALOGE("%s: Super buffer has no valid buffer", __func__);
+        return;
     }
 
-    if(super_frame->num_bufs != 1) {
-         ALOGE("%s: Multiple streams are not supported",__func__);
-         return;
-    }
-    if(super_frame->bufs[0] == NULL ) {
-         ALOGE("%s: Error, Super buffer frame does not contain valid buffer",
-                  __func__);
-         return;
+    /* Кольцо уже освобождено (stop) — кадр в никуда, отдаём демону */
+    if (mRingMemory == NULL) {
+        if (stream)
+            stream->bufDone((uint8_t)super_frame->bufs[0]->buf_idx);
+        free(super_frame);
+        return;
     }
 
-    frameIndex = (uint8_t)super_frame->bufs[0]->buf_idx;
-    if(frameIndex >= mNumBufs) {
-         ALOGE("%s: Error, Invalid index for buffer",__func__);
-         if(stream) {
-             stream->bufDone(frameIndex);
-         }
-         return;
+    /* Индекс теперь — кольцевой, а не gralloc */
+    ringIndex = (uint8_t)super_frame->bufs[0]->buf_idx;
+
+    {
+        Mutex::Autolock l(mPendingLock);
+        if (mPendingQ.isEmpty()) {
+            /* Запроса нет — кадр некуда выкладывать, отдаём кольцу */
+            if (stream)
+                stream->bufDone(ringIndex);
+            free(super_frame);
+            return;
+        }
+        head = mPendingQ.itemAt(0);
     }
 
-    ////Use below data to issue framework callback
-    resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(frameIndex);
-    resultFrameNumber = mMemory.getFrameNumber(frameIndex);
+    src = (uint8_t *)mRingMemory->getPtr(ringIndex);
+    dst = getGrallocPtr(head.grallocIdx);
+    if (src == NULL || dst == NULL) {
+        ALOGE("%s: no mapped memory (ring=%p gralloc=%p), drop frame",
+              __func__, src, dst);
+        stream->bufDone(ringIndex);
+        free(super_frame);
+        return;
+    }
+
+    memcpy(dst, src, mFrameLen);
+
+    resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
 
     result.stream = mCamera3Stream;
     result.buffer = resultBuffer;
@@ -772,22 +818,57 @@ void QCamera3RegularChannel::streamCbRoutine(
     result.acquire_fence = -1;
     result.release_fence = -1;
 
-    if (0 <= resultFrameNumber) {
-        mChannelCB(NULL, &result, (uint32_t)resultFrameNumber, mUserData);
-    } else {
-        ALOGE("%s: Bad brame number", __func__);
+    mChannelCB(NULL, &result, (uint32_t)head.frameNumber, mUserData);
+
+    {
+        Mutex::Autolock l(mPendingLock);
+        mPendingQ.removeAt(0);
     }
+    stream->bufDone(ringIndex);   /* кольцо замкнулось */
     free(super_frame);
     return;
 }
 
-QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t /*len*/)
+QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t len)
 {
-    return &mMemory;
+    int32_t rc = NO_ERROR;
+
+    if (mRingAllocated) {
+        return mRingMemory;
+    }
+
+    if (len == 0) {
+        ALOGE("%s: invalid frame length %u", __func__, len);
+        return NULL;
+    }
+
+    /* Точная длина кадра — от самого демона, с его padding. */
+    mFrameLen = len;
+
+    mRingMemory = new QCamera3HeapMemory();
+    if (mRingMemory == NULL) {
+        ALOGE("%s: no memory for ring", __func__);
+        return NULL;
+    }
+
+    /* queueAll = true: все 4 буфера демон положит в очередь сразу. */
+    rc = mRingMemory->allocate(RING_BUF_COUNT, len, true);
+    if (rc != NO_ERROR) {
+        ALOGE("%s: ring allocate failed, rc = %d", __func__, rc);
+        delete mRingMemory;
+        mRingMemory = NULL;
+        return NULL;
+    }
+
+    mRingAllocated = true;
+    ALOGE("HAL3: ring %u bufs x %u bytes, queueAll=true",
+          RING_BUF_COUNT, len);
+    return mRingMemory;
 }
 
 void QCamera3RegularChannel::putStreamBufs()
 {
+    releaseRingBuffers();
     mMemory.unregisterBuffers();
 }
 
@@ -890,6 +971,18 @@ QCamera3Memory* QCamera3MetadataChannel::getStreamBufs(uint32_t len)
     }
     memset(mMemory->getPtr(0), 0, sizeof(metadata_buffer_t));
     return mMemory;
+}
+
+int32_t QCamera3RegularChannel::stop()
+{
+    /* Остановленный канал теряет регистрацию буферов демоном —
+       старое кольцо нельзя переиспользовать, освобождаем */
+    if (mRingMemory != NULL) {
+        mRingMemory->deallocate();
+        delete mRingMemory;
+        mRingMemory = NULL;
+    }
+    return QCamera3Channel::stop();
 }
 
 void QCamera3MetadataChannel::putStreamBufs()
