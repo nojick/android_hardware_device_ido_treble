@@ -1314,9 +1314,6 @@ int QCamera3HardwareInterface::processCaptureRequest(
             return rc;
         }
 
-        CDBG_HIGH("%s: Start META Channel", __func__);
-        mMetadataChannel->start();
-
         //First initialize all streams
         for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
             it != mStreamInfo.end(); it++) {
