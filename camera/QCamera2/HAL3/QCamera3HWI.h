@@ -169,6 +169,8 @@ private:
 
     int validateCaptureRequest(camera3_capture_request_t *request);
 
+    int32_t isStreamSizeValid(camera3_stream_t *stream);
+
     void deriveMinFrameDuration();
     int64_t getMinFrameDuration(const camera3_capture_request_t *request);
 

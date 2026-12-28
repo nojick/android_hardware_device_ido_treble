@@ -443,6 +443,49 @@ err1:
 }
 
 /*===========================================================================
+ * FUNCTION   : isStreamSizeValid
+ *
+ * DESCRIPTION: port of HAL1 QCameraParameters::setPreviewSize (since 2012):
+ *              validate requested YUV output stream size against the
+ *              picture_sizes_tbl advertised in available_stream_configs.
+ *              Fail early with a clear log instead of failing in SET_FMT
+ *              on the daemon side.
+ *
+ * PARAMETERS :
+ *   @stream   : framework stream to validate
+ *
+ * RETURN     : NO_ERROR if size is valid or the stream need not be
+ *              validated; BAD_VALUE otherwise
+ *==========================================================================*/
+int32_t QCamera3HardwareInterface::isStreamSizeValid(camera3_stream_t *stream)
+{
+    if (stream->stream_type != CAMERA3_STREAM_OUTPUT &&
+        stream->stream_type != CAMERA3_STREAM_BIDIRECTIONAL) {
+        /* INPUT streams and anything else pass untouched */
+        return NO_ERROR;
+    }
+    if (stream->format != HAL_PIXEL_FORMAT_YCbCr_420_888 &&
+        stream->format != HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED) {
+        /* only YUV/impl-defined sizes are validated: metadata 0x0 and
+           BLOB snapshot streams must pass untouched */
+        return NO_ERROR;
+    }
+
+    cam_dimension_t *tbl = gCamCapability[mCameraId]->picture_sizes_tbl;
+    uint32_t cnt = gCamCapability[mCameraId]->picture_sizes_tbl_cnt;
+
+    for (uint32_t i = 0; i < cnt; i++) {
+                if (stream->width == static_cast<uint32_t>(tbl[i].width) &&
+            stream->height == static_cast<uint32_t>(tbl[i].height))
+            return NO_ERROR;
+    }
+
+    ALOGE("%s: Invalid YUV stream size requested: %dx%d, advertised cnt=%u",
+          __func__, stream->width, stream->height, cnt);
+    return BAD_VALUE;
+}
+
+/*===========================================================================
  * FUNCTION   : configureStreams
  *
  * DESCRIPTION: Reset HAL camera device processing pipeline and set up new input
@@ -501,6 +544,16 @@ int QCamera3HardwareInterface::configureStreams(
         CDBG_HIGH("%s: newStream type = %d, stream format = %d stream size : %d x %d",
                 __func__, newStream->stream_type, newStream->format,
                  newStream->width, newStream->height);
+        if (isStreamSizeValid(newStream) != NO_ERROR) {
+            ALOGE("%s: rejected stream cfg: type %d, format %d, size %dx%d",
+                  __func__, newStream->stream_type, newStream->format,
+                  newStream->width, newStream->height);
+            /* HAL3: mirror of HAL1 "Invalid preview size requested":
+               reject the stream config instead of letting the daemon
+               fail later on SET_FMT. Mutex is already locked here */
+            pthread_mutex_unlock(&mMutex);
+            return BAD_VALUE;
+        }
         //if the stream is in the mStreamList validate it
         bool stream_exists = false;
         for (List<stream_info_t*>::iterator it=mStreamInfo.begin();
@@ -2623,6 +2676,17 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     staticInfo.update(ANDROID_SCALER_AVAILABLE_FORMATS,
                       scalar_formats,
                       scalar_formats_count);
+
+    /*HAL3: port of HAL1 QCameraParameters::initDefaultParameters picture
+      sizes guard (in QCameraParameters since 2012): same check
+      cnt > 0 && cnt <= MAX_SIZES_CNT, NO fallback. HAL3 must fail here:
+      with empty stream configs the framework cannot configure the camera
+      at all (HAL1 only logs and dies later on setParameters)*/
+    if (gCamCapability[cameraId]->picture_sizes_tbl_cnt == 0 ||
+        gCamCapability[cameraId]->picture_sizes_tbl_cnt > MAX_SIZES_CNT) {
+        ALOGE("%s: supported picture sizes cnt is 0 or exceeds max!!!", __func__);
+        return -EINVAL;
+    }
 
     int32_t available_processed_sizes[MAX_SIZES_CNT * 2];
     makeTable(gCamCapability[cameraId]->picture_sizes_tbl,
