@@ -2701,15 +2701,23 @@ if (gCamCapability[cameraId]->fps_ranges_tbl_cnt > 0) {
                       sizeof(available_thumbnail_sizes)/sizeof(int32_t));
 
     /*all sizes will be clubbed into this tag*/
-    int32_t available_stream_configs_size = gCamCapability[cameraId]->picture_sizes_tbl_cnt *
+    /*HAL3: stream configs from preview_sizes_tbl (sensor streaming modes),
+      not picture_sizes_tbl: framework must request sizes the sensor can stream*/
+    uint32_t stream_sizes_cnt = gCamCapability[cameraId]->preview_sizes_tbl_cnt;
+    if (stream_sizes_cnt == 0) {
+        stream_sizes_cnt = gCamCapability[cameraId]->picture_sizes_tbl_cnt;
+        ALOGE("HAL3: preview_sizes_tbl empty, fallback to picture_sizes_tbl (%u sizes)",
+              stream_sizes_cnt);
+    }
+    int32_t available_stream_configs_size = stream_sizes_cnt *
                                     sizeof(scalar_formats)/sizeof(int32_t) * 4;
     int32_t available_stream_configs[available_stream_configs_size];
     size_t idx = 0;
     for (size_t j = 0; j < scalar_formats_count; j++) {
-        for (size_t i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
+        for (uint32_t i = 0; i < stream_sizes_cnt; i++) {
            available_stream_configs[idx] = scalar_formats[j];
-           available_stream_configs[idx+1] = gCamCapability[cameraId]->picture_sizes_tbl[i].width;
-           available_stream_configs[idx+2] = gCamCapability[cameraId]->picture_sizes_tbl[i].height;
+           available_stream_configs[idx+1] = gCamCapability[cameraId]->preview_sizes_tbl[i].width;
+           available_stream_configs[idx+2] = gCamCapability[cameraId]->preview_sizes_tbl[i].height;
            available_stream_configs[idx+3] = ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS_OUTPUT;
            idx+=4;
         }
@@ -2932,22 +2940,27 @@ ALOGE("HAL3: pic_cnt=%u fps_cnt=%u min_dur0=%lld",
       gCamCapability[cameraId]->picture_sizes_tbl_cnt,
       gCamCapability[cameraId]->fps_ranges_tbl_cnt,
       (long long)gCamCapability[cameraId]->min_duration[0]);
-    int32_t avail_min_frame_durations_size = gCamCapability[cameraId]->picture_sizes_tbl_cnt *
+    /*HAL3: min frame durations must list the SAME size set as
+      available_stream_configs (preview_sizes_tbl), otherwise the API1 shim
+      finds no duration for preview sizes and fails with (-1)*/
+    int32_t avail_min_frame_durations_size = stream_sizes_cnt *
                                                  sizeof(scalar_formats)/sizeof(int32_t) * 4;
     int64_t avail_min_frame_durations[avail_min_frame_durations_size];
     size_t pos = 0;
     for (size_t j = 0; j < scalar_formats_count; j++) {
-        for (size_t i = 0; i < gCamCapability[cameraId]->picture_sizes_tbl_cnt; i++) {
+        for (uint32_t i = 0; i < stream_sizes_cnt; i++) {
            avail_min_frame_durations[pos]   = scalar_formats[j];
-           avail_min_frame_durations[pos+1] = gCamCapability[cameraId]->picture_sizes_tbl[i].width;
-           avail_min_frame_durations[pos+2] = gCamCapability[cameraId]->picture_sizes_tbl[i].height;
-           int64_t dur = gCamCapability[cameraId]->min_duration[i];
-if (dur <= 0) {
-    dur = (scalar_formats[j] == HAL_PIXEL_FORMAT_BLOB)
-          ? 100000000LL    /* TEMP: JPEG ~10 fps */
-          : 33333333LL;    /* TEMP: 30 fps */
-}
-avail_min_frame_durations[pos+3] = dur;
+           avail_min_frame_durations[pos+1] = gCamCapability[cameraId]->preview_sizes_tbl[i].width;
+           avail_min_frame_durations[pos+2] = gCamCapability[cameraId]->preview_sizes_tbl[i].height;
+           int64_t dur = 0;
+           if (i < gCamCapability[cameraId]->picture_sizes_tbl_cnt)
+               dur = gCamCapability[cameraId]->min_duration[i];
+           if (dur <= 0) {
+               dur = (scalar_formats[j] == HAL_PIXEL_FORMAT_BLOB)
+                     ? 100000000LL    /* TEMP: JPEG ~10 fps */
+                     : 33333333LL;    /* TEMP: 30 fps */
+           }
+           avail_min_frame_durations[pos+3] = dur;
            pos+=4;
         }
     }
