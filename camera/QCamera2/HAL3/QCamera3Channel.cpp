@@ -614,7 +614,7 @@ int32_t QCamera3RegularChannel::start()
     ATRACE_CALL();
     int32_t rc = NO_ERROR;
 
-    ALOGE("CH3TRACE: RegularChannel::start() ENTER queued=%u", mNumQueuedBufs);
+    ALOGE("CH3TRACE: RegularChannel::start() ENTER regcnt=%d", mMemory.getCnt());
 
     if (0 < mMemory.getCnt()) {
         rc = QCamera3Channel::start();
