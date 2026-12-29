@@ -1524,30 +1524,20 @@ int QCamera3HardwareInterface::processCaptureRequest(
                 }
             }
 
-            /* WARMUP: копим зарегистрированные буферы до старта канала,
-               как HAL1 — всё в очереди до стримона.
+
+            /* WARMUP-ИНСТРУМЕНТАЦИЯ: регистрируем буфер в памяти канала,
+               но НЕ перехватываем запрос — канал стартует по стоковому пути.
                Только regular-каналы: у остальных warmup не поддержан */
-            if (channel->supportsBufferWarmup() &&
-                !channel->isActive() && channel->getRegBufCount() < 2) {
-                int32_t rcW = channel->registerBufferOnly(
-                        output.buffer, frameNumber);
-                if (NO_ERROR != rcW) {
-                    ALOGE("%s: warmup register failed %d", __func__, rcW);
-                    continue;
-                }
-                ALOGE("CH3TRACE: warmup cnt=%u frame=%u",
-                      channel->getRegBufCount(), frameNumber);
-                if (channel->getRegBufCount() >= 2) {
-                    rcW = channel->start();
-                    if (NO_ERROR != rcW) {
-                        ALOGE("%s: warmup start failed %d", __func__, rcW);
-                        continue;
-                    }
-                    ALOGE("CH3TRACE: warmup start done");
-                }
-                continue;   /* intf уже поставил буфер в очередь — bufDone не нужен */
+            if (channel->supportsBufferWarmup() && !channel->isActive()) {
+                int32_t rcW = ((QCamera3RegularChannel*)channel)
+                              ->registerBufferOnly(output.buffer, frameNumber);
+                ALOGE("CH3TRACE: warmup cnt=%u frame=%u rc=%d",
+                      channel->getRegBufCount(), frameNumber, rcW);
             }
+
             rc = channel->request(output.buffer, frameNumber);
+            if (rc < 0)
+                ALOGE("%s: request failed", __func__);
         }
         if (rc < 0)
             ALOGE("%s: request failed", __func__);

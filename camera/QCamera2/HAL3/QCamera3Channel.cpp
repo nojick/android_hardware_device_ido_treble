@@ -616,11 +616,12 @@ int32_t QCamera3RegularChannel::start()
 
     ALOGE("CH3TRACE: RegularChannel::start() ENTER regcnt=%d", mMemory.getCnt());
 
-    if (mMemory.getCnt() < 2) {
-        ALOGE("CH3TRACE: start refused, regcnt=%d < 2", mMemory.getCnt());
-        return -EINVAL;
+    /* стоковое поведение: канал без зарегистрированных буферов
+       молча пропускается — flush() стартует все каналы подряд
+       и не должен падать на неактивных */
+    if (mMemory.getCnt() > 0) {
+        rc = QCamera3Channel::start();
     }
-    rc = QCamera3Channel::start();
     return rc;
 }
 
@@ -653,35 +654,15 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
     index = mMemory.getMatchBufIndex((void*)buffer);
 
     if (!m_bIsActive) {
-        /* НАКОПЛЕНИЕ: до старта нужно минимум 2 зарегистрированных буфера,
-           чтобы intf заполнил ping и pong при стримоне */
-        if (index < 0) {
-            rc = registerBuffer(buffer);
-            if (NO_ERROR != rc) {
-                ALOGE("%s: On-the-fly buffer registration failed %d", __func__, rc);
-                return rc;
-            }
-            index = mMemory.getMatchBufIndex((void*)buffer);
-            if (index < 0) {
-                ALOGE("%s: Could not find object among registered buffers", __func__);
-                return DEAD_OBJECT;
-            }
-        }
-        rc = mMemory.markFrameNumber((uint32_t)index, frameNumber);
+        rc = registerBuffer(buffer);
         if (NO_ERROR != rc) {
+            ALOGE("%s: On-the-fly buffer registration failed %d", __func__, rc);
             return rc;
         }
-
-        if (mMemory.getCnt() < 2) {
-            ALOGE("CH3TRACE: cnt=%d < 2, deferring start", mMemory.getCnt());
-            return NO_ERROR;
-        }
-        ALOGE("CH3TRACE: cnt=2, start() — intf queues both at streamon");
         rc = start();
         if (NO_ERROR != rc) {
             return rc;
         }
-        return NO_ERROR;   /* буферы уже в очереди ядра, bufDone не нужен */
     }
 
     /* активный канал — стоковый путь */
