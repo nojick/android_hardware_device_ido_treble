@@ -1359,6 +1359,11 @@ int QCamera3HardwareInterface::processCaptureRequest(
             it != mStreamInfo.end(); it++) {
             QCamera3Channel *channel = (QCamera3Channel *)(*it)->stream->priv;
             CDBG_HIGH("%s: Start Regular Channel mask=%d", __func__, channel->getStreamTypeMask());
+            /* Regular channels are started from request() after 2 buffers
+               are queued (ping/pong must be filled before streamon) */
+            if (channel != mPictureChannel) {
+                continue;
+            }
             rc = channel->start();
             if (rc < 0) {
                 ALOGE("%s: channel start failed", __func__);

@@ -238,6 +238,8 @@ int32_t QCamera3Channel::start()
     ATRACE_CALL();
     int32_t rc = NO_ERROR;
 
+   ALOGE("CH3TRACE: QCamera3Channel::start() ENTER");
+
     if (m_numStreams > 1) {
         ALOGE("%s: bundle not supported", __func__);
     } else if (m_numStreams == 0) {
@@ -462,6 +464,7 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mWidth(width),
                         mHeight(height)
 {
+    mNumQueuedBufs = 0;
 }
 
 /*===========================================================================
@@ -491,6 +494,7 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mWidth(stream->width),
                         mHeight(stream->height)
 {
+    mNumQueuedBufs = 0;
 }
 
 /*===========================================================================
@@ -610,6 +614,8 @@ int32_t QCamera3RegularChannel::start()
     ATRACE_CALL();
     int32_t rc = NO_ERROR;
 
+    ALOGE("CH3TRACE: RegularChannel::start() ENTER queued=%u", mNumQueuedBufs);
+
     if (0 < mMemory.getCnt()) {
         rc = QCamera3Channel::start();
     }
@@ -636,6 +642,9 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
     int32_t rc = NO_ERROR;
     int index;
 
+    ALOGE("CH3TRACE: request() ENTER buf=%p frame=%u active=%d",
+          (void*)buffer, frameNumber, m_bIsActive);
+
     if (NULL == buffer) {
         ALOGE("%s: Invalid buffer in channel request", __func__);
         return BAD_VALUE;
@@ -643,12 +652,14 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
 
     if(!m_bIsActive) {
         rc = registerBuffer(buffer);
+        ALOGE("CH3TRACE: registerBuffer rc=%d cnt=%d", rc, mMemory.getCnt());
         if (NO_ERROR != rc) {
             ALOGE("%s: On-the-fly buffer registration failed %d",
                     __func__, rc);
             return rc;
         }
 
+        ALOGE("CH3TRACE: start() NOW, registered=%d", mMemory.getCnt());
         rc = start();
         if (NO_ERROR != rc) {
             return rc;
@@ -658,6 +669,7 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
     }
 
     index = mMemory.getMatchBufIndex((void*)buffer);
+    ALOGE("CH3TRACE: matched index=%d", index);
     if(index < 0) {
         rc = registerBuffer(buffer);
         if (NO_ERROR != rc) {
@@ -675,6 +687,7 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
     }
 
     rc = mStreams[0]->bufDone((uint32_t)index);
+    ALOGE("CH3TRACE: bufDone AFTER-START rc=%d index=%d", rc, index);
     if(rc != NO_ERROR) {
         ALOGE("%s: Failed to Q new buffer to stream",__func__);
         return rc;

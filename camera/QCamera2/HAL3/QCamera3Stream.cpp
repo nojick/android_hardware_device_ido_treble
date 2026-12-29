@@ -552,12 +552,17 @@ int32_t QCamera3Stream::bufDone(uint32_t index)
 {
     int32_t rc = NO_ERROR;
 
-    if (index >= mNumBufs || mBufDefs == NULL)
+    ALOGE("CH3SBUF: bufDone ENTER idx=%u type=%d", index, mStreamInfo->stream_type);
+
+    if (index >= mNumBufs || mBufDefs == NULL) {
+        ALOGE("CH3SBUF: early return, line %d, rc=BAD_INDEX", __LINE__);
         return BAD_INDEX;
+    }
 
     if( NULL == mBufDefs[index].mem_info) {
         if (NULL == mMemOps) {
             ALOGE("%s: Camera operations not initialized", __func__);
+            ALOGE("CH3SBUF: early return, line %d, rc=NO_INIT", __LINE__);
             return NO_INIT;
         }
 
@@ -568,6 +573,7 @@ int32_t QCamera3Stream::bufDone(uint32_t index)
                     (size_t)bufSize, mMemOps->userdata);
             if (rc < 0) {
                 ALOGE("%s: Failed to map camera buffer %d", __func__, index);
+                ALOGE("CH3SBUF: early return, line %d, rc=%d", __LINE__, rc);
                 return rc;
             }
 
@@ -575,18 +581,22 @@ int32_t QCamera3Stream::bufDone(uint32_t index)
             if (NO_ERROR != rc) {
                 ALOGE("%s: Couldn't find camera buffer definition", __func__);
                 mMemOps->unmap_ops(index, -1, mMemOps->userdata);
+                ALOGE("CH3SBUF: early return, line %d, rc=%d", __LINE__, rc);
                 return rc;
             }
         } else {
             ALOGE("Failed to retrieve buffer size (bad index)");
+            ALOGE("CH3SBUF: early return, line %d, rc=INVALID_OPERATION", __LINE__);
             return INVALID_OPERATION;
         }
     }
 
     rc = mCamOps->qbuf(mCamHandle, mChannelHandle, &mBufDefs[index]);
-    if (rc < 0)
+    if (rc < 0) {
+        ALOGE("CH3SBUF: qbuf failed, real rc=%d, line %d", rc, __LINE__);
         return FAILED_TRANSACTION;
-
+    }
+    ALOGE("CH3SBUF: exit rc=%d", rc);
     return rc;
 }
 
