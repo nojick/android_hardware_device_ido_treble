@@ -781,8 +781,10 @@ int QCamera3GrallocMemory::cacheOps(uint32_t index, unsigned int cmd)
  *==========================================================================*/
 int QCamera3GrallocMemory::getRegFlags(uint8_t *regFlags) const
 {
+    /* ИЗМЕРЕНИЕ: регистрировать все буферы в ядре до стримона,
+       как это делает HAL1 и мета-канал */
     for (uint32_t i = 0; i < mBufferCount; i ++)
-        regFlags[i] = 0;
+        regFlags[i] = 1;
     return NO_ERROR;
 }
 

@@ -1523,6 +1523,30 @@ int QCamera3HardwareInterface::processCaptureRequest(
                    }
                 }
             }
+
+            /* WARMUP: копим зарегистрированные буферы до старта канала,
+               как HAL1 — всё в очереди до стримона.
+               Только regular-каналы: у остальных warmup не поддержан */
+            if (channel->supportsBufferWarmup() &&
+                !channel->isActive() && channel->getRegBufCount() < 2) {
+                int32_t rcW = channel->registerBufferOnly(
+                        output.buffer, frameNumber);
+                if (NO_ERROR != rcW) {
+                    ALOGE("%s: warmup register failed %d", __func__, rcW);
+                    continue;
+                }
+                ALOGE("CH3TRACE: warmup cnt=%u frame=%u",
+                      channel->getRegBufCount(), frameNumber);
+                if (channel->getRegBufCount() >= 2) {
+                    rcW = channel->start();
+                    if (NO_ERROR != rcW) {
+                        ALOGE("%s: warmup start failed %d", __func__, rcW);
+                        continue;
+                    }
+                    ALOGE("CH3TRACE: warmup start done");
+                }
+                continue;   /* intf уже поставил буфер в очередь — bufDone не нужен */
+            }
             rc = channel->request(output.buffer, frameNumber);
         }
         if (rc < 0)
@@ -1839,6 +1863,8 @@ int QCamera3HardwareInterface::flush()
 void QCamera3HardwareInterface::captureResultCb(mm_camera_super_buf_t *metadata_buf,
                 camera3_stream_buffer_t *buffer, uint32_t frame_number)
 {
+    ALOGE("RINGTRACE: captureResultCb meta=%p buf=%p frame=%u",
+          (void*)metadata_buf, (void*)buffer, frame_number);
     pthread_mutex_lock(&mMutex);
 
     if (metadata_buf)

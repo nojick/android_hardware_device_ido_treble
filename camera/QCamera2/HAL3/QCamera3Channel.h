@@ -73,6 +73,11 @@ public:
     virtual int32_t initialize() = 0;
     virtual int32_t request(buffer_handle_t * /*buffer*/,
                 uint32_t /*frameNumber*/){ return 0;};
+    virtual uint32_t getRegBufCount() const { return 0; }
+    virtual int32_t registerBufferOnly(buffer_handle_t* /*buffer*/,
+                uint32_t /*frameNumber*/) { return INVALID_OPERATION; }
+    bool isActive() const { return m_bIsActive; }
+    virtual bool supportsBufferWarmup() const { return false; }
     virtual int32_t request(buffer_handle_t * /*buffer*/,
                 uint32_t /*frameNumber*/,
                 jpeg_settings_t* /*mJpegSettings*/,
@@ -142,6 +147,9 @@ public:
     virtual int32_t start();
     virtual int32_t initialize();
     virtual int32_t request(buffer_handle_t *buffer, uint32_t frameNumber);
+    int32_t registerBufferOnly(buffer_handle_t *buffer, uint32_t frameNumber);
+    uint32_t getRegBufCount() const { return (uint32_t)mMemory.getCnt(); }
+    bool supportsBufferWarmup() const { return true; }
     virtual void streamCbRoutine(mm_camera_super_buf_t *super_frame,
                                             QCamera3Stream *stream);
 

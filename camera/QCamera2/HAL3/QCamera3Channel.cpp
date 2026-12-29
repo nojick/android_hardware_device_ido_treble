@@ -616,9 +616,11 @@ int32_t QCamera3RegularChannel::start()
 
     ALOGE("CH3TRACE: RegularChannel::start() ENTER regcnt=%d", mMemory.getCnt());
 
-    if (0 < mMemory.getCnt()) {
-        rc = QCamera3Channel::start();
+    if (mMemory.getCnt() < 2) {
+        ALOGE("CH3TRACE: start refused, regcnt=%d < 2", mMemory.getCnt());
+        return -EINVAL;
     }
+    rc = QCamera3Channel::start();
     return rc;
 }
 
@@ -637,8 +639,6 @@ int32_t QCamera3RegularChannel::start()
 int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameNumber)
 {
     ATRACE_CALL();
-    //FIX ME: Return buffer back in case of failures below.
-
     int32_t rc = NO_ERROR;
     int index;
 
@@ -650,50 +650,61 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
         return BAD_VALUE;
     }
 
-    if(!m_bIsActive) {
-        rc = registerBuffer(buffer);
-        ALOGE("CH3TRACE: registerBuffer rc=%d cnt=%d", rc, mMemory.getCnt());
+    index = mMemory.getMatchBufIndex((void*)buffer);
+
+    if (!m_bIsActive) {
+        /* НАКОПЛЕНИЕ: до старта нужно минимум 2 зарегистрированных буфера,
+           чтобы intf заполнил ping и pong при стримоне */
+        if (index < 0) {
+            rc = registerBuffer(buffer);
+            if (NO_ERROR != rc) {
+                ALOGE("%s: On-the-fly buffer registration failed %d", __func__, rc);
+                return rc;
+            }
+            index = mMemory.getMatchBufIndex((void*)buffer);
+            if (index < 0) {
+                ALOGE("%s: Could not find object among registered buffers", __func__);
+                return DEAD_OBJECT;
+            }
+        }
+        rc = mMemory.markFrameNumber((uint32_t)index, frameNumber);
         if (NO_ERROR != rc) {
-            ALOGE("%s: On-the-fly buffer registration failed %d",
-                    __func__, rc);
             return rc;
         }
 
-        ALOGE("CH3TRACE: start() NOW, registered=%d", mMemory.getCnt());
+        if (mMemory.getCnt() < 2) {
+            ALOGE("CH3TRACE: cnt=%d < 2, deferring start", mMemory.getCnt());
+            return NO_ERROR;
+        }
+        ALOGE("CH3TRACE: cnt=2, start() — intf queues both at streamon");
         rc = start();
         if (NO_ERROR != rc) {
             return rc;
         }
-    } else {
-        CDBG("%s: Request on an existing stream",__func__);
+        return NO_ERROR;   /* буферы уже в очереди ядра, bufDone не нужен */
     }
 
-    index = mMemory.getMatchBufIndex((void*)buffer);
-    ALOGE("CH3TRACE: matched index=%d", index);
-    if(index < 0) {
+    /* активный канал — стоковый путь */
+    if (index < 0) {
         rc = registerBuffer(buffer);
         if (NO_ERROR != rc) {
-            ALOGE("%s: On-the-fly buffer registration failed %d",
-                    __func__, rc);
+            ALOGE("%s: On-the-fly buffer registration failed %d", __func__, rc);
             return rc;
         }
-
         index = mMemory.getMatchBufIndex((void*)buffer);
         if (index < 0) {
-            ALOGE("%s: Could not find object among registered buffers",
-                    __func__);
+            ALOGE("%s: Could not find object among registered buffers", __func__);
             return DEAD_OBJECT;
         }
     }
 
     rc = mStreams[0]->bufDone((uint32_t)index);
-    ALOGE("CH3TRACE: bufDone AFTER-START rc=%d index=%d", rc, index);
-    if(rc != NO_ERROR) {
-        ALOGE("%s: Failed to Q new buffer to stream",__func__);
+    if (rc != NO_ERROR) {
+        ALOGE("%s: Failed to Q new buffer to stream", __func__);
         return rc;
     }
 
-    rc = mMemory.markFrameNumber((uint32_t) index, frameNumber);
+    rc = mMemory.markFrameNumber((uint32_t)index, frameNumber);
     return rc;
 }
 
@@ -740,6 +751,28 @@ int32_t QCamera3RegularChannel::registerBuffer(buffer_handle_t *buffer)
     return rc;
 }
 
+int32_t QCamera3RegularChannel::registerBufferOnly(buffer_handle_t *buffer,
+                                                   uint32_t frameNumber)
+{
+    if (NULL == buffer)
+        return BAD_VALUE;
+
+    int index = mMemory.getMatchBufIndex((void*)buffer);
+    if (index < 0) {
+        int32_t rc = registerBuffer(buffer);
+        if (NO_ERROR != rc) {
+            ALOGE("%s: registerBuffer failed %d", __func__, rc);
+            return rc;
+        }
+        index = mMemory.getMatchBufIndex((void*)buffer);
+        if (index < 0) {
+            ALOGE("%s: Could not find object among registered buffers", __func__);
+            return DEAD_OBJECT;
+        }
+    }
+    return mMemory.markFrameNumber((uint32_t)index, frameNumber);
+}
+
 void QCamera3RegularChannel::streamCbRoutine(
                             mm_camera_super_buf_t *super_frame,
                             QCamera3Stream *stream)
@@ -750,6 +783,11 @@ void QCamera3RegularChannel::streamCbRoutine(
     buffer_handle_t *resultBuffer;
     int32_t resultFrameNumber;
     camera3_stream_buffer_t result;
+
+    ALOGE("RINGTRACE: streamCb ENTER num_bufs=%u idx=%u type=%d",
+          super_frame ? super_frame->num_bufs : 0,
+          super_frame ? super_frame->bufs[0]->buf_idx : 0,
+          stream ? stream->getMyType() : -1);
 
     if(!super_frame) {
          ALOGE("%s: Invalid Super buffer",__func__);
