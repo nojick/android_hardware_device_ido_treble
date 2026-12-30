@@ -106,11 +106,6 @@ int QCamera3Memory::cacheOpsInternal(uint32_t index, unsigned int cmd, void *vad
         return BAD_INDEX;
     }
 
-    if (mMemInfo[index].main_ion_fd <= 0) {
-        // externally owned / placeholder buffer: skip HAL-side cache ops
-        return OK;
-    }
-
     memset(&cache_inv_data, 0, sizeof(cache_inv_data));
     memset(&custom_data, 0, sizeof(custom_data));
     cache_inv_data.vaddr = vaddr;
@@ -578,17 +573,7 @@ QCamera3GrallocMemory::QCamera3GrallocMemory()
         mBufferHandle[i] = NULL;
         mPrivateHandle[i] = NULL;
         mCurrentFrameNumbers[i] = -1;
-        mPlaceholderIndex = -1;
     }
-}
-
-
-size_t QCamera3GrallocMemory::getBufSize(uint32_t index)
-{
-    if (index >= mBufferCount || mPrivateHandle[index] == NULL) {
-        return 0;
-    }
-    return (size_t)mPrivateHandle[index]->size;
 }
 
 /*===========================================================================
@@ -602,27 +587,6 @@ size_t QCamera3GrallocMemory::getBufSize(uint32_t index)
  *==========================================================================*/
 QCamera3GrallocMemory::~QCamera3GrallocMemory()
 {
-    if (mPlaceholderIndex >= 0) {
-        munmap(mPtr[mPlaceholderIndex], mMemInfo[mPlaceholderIndex].size);
-        mPtr[mPlaceholderIndex] = NULL;
-
-        struct ion_handle_data handle_data;
-        if (mMemInfo[mPlaceholderIndex].fd > 0) {
-            close(mMemInfo[mPlaceholderIndex].fd);
-            mMemInfo[mPlaceholderIndex].fd = 0;
-        }
-        if (mMemInfo[mPlaceholderIndex].main_ion_fd > 0) {
-            memset(&handle_data, 0, sizeof(handle_data));
-            handle_data.handle = mMemInfo[mPlaceholderIndex].handle;
-            ioctl(mMemInfo[mPlaceholderIndex].main_ion_fd, ION_IOC_FREE, &handle_data);
-            close(mMemInfo[mPlaceholderIndex].main_ion_fd);
-            mMemInfo[mPlaceholderIndex].main_ion_fd = 0;
-        }
-        mMemInfo[mPlaceholderIndex].handle = 0;
-        mMemInfo[mPlaceholderIndex].size = 0;
-
-        mPlaceholderIndex = -1;
-    }
 }
 
 /*===========================================================================
@@ -730,7 +694,6 @@ void QCamera3GrallocMemory::unregisterBuffers()
         CDBG_HIGH("put buffer %d successfully", cnt);
     }
     mBufferCount = 0;
-    mPlaceholderIndex = -1;
     CDBG(" %s : X ",__FUNCTION__);
 }
 
@@ -840,10 +803,8 @@ int QCamera3GrallocMemory::getMatchBufIndex(void *object)
     buffer_handle_t *key = (buffer_handle_t*) object;
     if (!key) {
         return BAD_VALUE;
-    }  
+    }
     for (uint32_t i = 0; i < mBufferCount; i++) {
-        if (i == (uint32_t)mPlaceholderIndex)
-            continue;
         if (mBufferHandle[i] == key) {
             index = (int)i;
             break;
@@ -889,95 +850,6 @@ void *QCamera3GrallocMemory::getBufferHandle(uint32_t index)
         return NULL;
     }
     return mBufferHandle[index];
-}
-
-/*===========================================================================
- * FUNCTION   : registerPlaceholder
- *
- * DESCRIPTION: registers an ION buffer owned by HAL itself as extra
- *              stream buffer. Used to guarantee at least 2 buffers
- *              queued at streamon (ping-pong requirement of V4L2).
- * PARAMETERS :
- *   @size    : buffer size (same as registered gralloc buffers)
- *
- * RETURN     : int32_t type of status
- *              NO_ERROR  -- success
- *              none-zero failure code
- *==========================================================================*/
-int32_t QCamera3GrallocMemory::registerPlaceholder(size_t size)
-{
-    void *vaddr = NULL;
-    struct ion_handle_data handle_data;
-    struct ion_allocation_data alloc;
-    struct ion_fd_data ion_info_fd;
-    int main_ion_fd = 0;
-
-    if (mPlaceholderIndex >= 0) {
-        ALOGD("%s: placeholder already registered at idx %d",
-                __func__, mPlaceholderIndex);
-        return NO_ERROR;
-    }
-    if (mBufferCount >= (MM_CAMERA_MAX_NUM_FRAMES - 1)) {
-        ALOGE("%s: no free slot for placeholder, count=%d",
-                __func__, mBufferCount);
-        return NO_MEMORY;
-    }
-
-    main_ion_fd = open("/dev/ion", O_RDONLY);
-    if (main_ion_fd <= 0) {
-        ALOGE("%s: failed to open ion, errno=%d", __func__, errno);
-        return NO_MEMORY;
-    }
-
-    memset(&alloc, 0, sizeof(alloc));
-    size = (size + 4095U) & (~4095U);
-    alloc.len = size;
-    alloc.align = 4096;
-    alloc.flags = ION_FLAG_CACHED;
-    alloc.heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
-
-    if (ioctl(main_ion_fd, ION_IOC_ALLOC, &alloc) < 0) {
-        ALOGE("%s: ION allocation for len %d failed: %s",
-                __func__, alloc.len, strerror(errno));
-        close(main_ion_fd);
-        return NO_MEMORY;
-    }
-
-    memset(&ion_info_fd, 0, sizeof(ion_info_fd));
-    ion_info_fd.handle = alloc.handle;
-    if (ioctl(main_ion_fd, ION_IOC_SHARE, &ion_info_fd) < 0) {
-        ALOGE("%s: ION map failed %s", __func__, strerror(errno));
-        goto ION_MAP_FAILED;
-    }
-
-    mMemInfo[mBufferCount].main_ion_fd = main_ion_fd;
-    mMemInfo[mBufferCount].fd = ion_info_fd.fd;
-    mMemInfo[mBufferCount].handle = ion_info_fd.handle;
-    mMemInfo[mBufferCount].size = alloc.len;
-
-    vaddr = mmap(NULL, mMemInfo[mBufferCount].size,
-            PROT_READ | PROT_WRITE, MAP_SHARED,
-            mMemInfo[mBufferCount].fd, 0);
-    if (vaddr == MAP_FAILED) {
-        ALOGE("%s: placeholder mmap failed %s", __func__, strerror(errno));
-        goto ION_MAP_FAILED;
-    }
-
-    mPtr[mBufferCount] = vaddr;
-    mBufferHandle[mBufferCount] = (buffer_handle_t *)0x1;
-    mPlaceholderIndex = mBufferCount;
-    mBufferCount++;
-
-    ALOGE("HAL3: placeholder buffer registered at idx %d, size %zu",
-            mPlaceholderIndex, size);
-    return NO_ERROR;
-
-ION_MAP_FAILED:
-    memset(&handle_data, 0, sizeof(handle_data));
-    handle_data.handle = ion_info_fd.handle;
-    ioctl(main_ion_fd, ION_IOC_FREE, &handle_data);
-    close(main_ion_fd);
-    return NO_MEMORY;
 }
 
 }; //namespace qcamera
