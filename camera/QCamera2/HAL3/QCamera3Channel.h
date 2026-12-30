@@ -36,6 +36,8 @@
 #include "QCamera3PostProc.h"
 #include "QCamera3HALHeader.h"
 #include "utils/Vector.h"
+#include <utils/Mutex.h>
+#include <stdlib.h>
 
 extern "C" {
 #include <mm_camera_interface.h>
@@ -140,6 +142,7 @@ public:
     virtual ~QCamera3RegularChannel();
 
     virtual int32_t start();
+    virtual int32_t stop();     /* <-- добавить */
     virtual int32_t initialize();
     virtual int32_t request(buffer_handle_t *buffer, uint32_t frameNumber);
     virtual void streamCbRoutine(mm_camera_super_buf_t *super_frame,
@@ -153,6 +156,18 @@ public:
 public:
     static uint32_t kMaxBuffers;
 private:
+    void    releaseRingBuffers();
+    uint8_t *getGrallocPtr(uint32_t idx);
+
+    static const uint32_t RING_BUF_COUNT = 4;   // пинг + понг + запас
+
+    struct PendingBuf {
+        uint32_t grallocIdx;           // индекс gralloc-буфера в mMemory
+        uint32_t frameNumber;          // номер запроса фреймворка
+    };
+    Vector<PendingBuf> mPendingQ;      // FIFO: буфер, ждущий кадр
+    Mutex              mPendingLock;
+private:
     int32_t initialize(struct private_handle_t *priv_handle);
 
     camera3_stream_t *mCamera3Stream;
@@ -164,6 +179,9 @@ private:
     // always the active region size, but internally we use the JPEG
     // size.
     uint32_t mWidth, mHeight;
+    QCamera3HeapMemory *mRingMemory;   // собственное кольцо ISP
+    uint32_t            mFrameLen;     // длина кадра превью
+    bool                mRingAllocated;
     cam_stream_type_t mStreamType; // Stream type
 };
 
