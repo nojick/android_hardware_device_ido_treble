@@ -584,6 +584,17 @@ size_t QCamera3GrallocMemory::getBufSize(uint32_t index)
     return (size_t)mPrivateHandle[index]->size;
 }
 
+void QCamera3GrallocMemory::getBufDim(uint32_t index, int32_t &w, int32_t &h, int32_t &f)
+{
+    w = h = f = 0;
+    if (index >= mBufferCount || mPrivateHandle[index] == NULL) {
+        return;
+    }
+    w = mPrivateHandle[index]->width;
+    h = mPrivateHandle[index]->height;
+    f = mPrivateHandle[index]->format;
+}
+
 /*===========================================================================
  * FUNCTION   : ~QCamera3GrallocMemory
  *

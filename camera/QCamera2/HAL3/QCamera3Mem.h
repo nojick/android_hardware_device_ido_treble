@@ -127,6 +127,7 @@ public:
     int32_t getFrameNumber(uint32_t index);
     void *getBufferHandle(uint32_t index);
     size_t getBufSize(uint32_t index);
+    void getBufDim(uint32_t index, int32_t &w, int32_t &h, int32_t &f);
 private:
     buffer_handle_t *mBufferHandle[MM_CAMERA_MAX_NUM_FRAMES];
     struct private_handle_t *mPrivateHandle[MM_CAMERA_MAX_NUM_FRAMES];

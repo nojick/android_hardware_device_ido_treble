@@ -824,6 +824,21 @@ void QCamera3RegularChannel::streamCbRoutine(
         copyLen = 0;
     }
     memcpy(dst, src, copyLen);
+
+    uint8_t *s8 = (uint8_t *)src, *d8 = (uint8_t *)dst;
+    uint32_t sum = 0;
+    for (size_t i = 0; i < 100000; i += 16) {
+        sum += s8[i];
+    }
+    int32_t bw = 0, bh = 0, bf = 0;
+    mMemory.getBufDim(head.grallocIdx, bw, bh, bf);
+    ALOGE("%s: bright=%u mid=%02x %02x | d720=%02x %02x | uv=%02x %02x | "
+          "buf=%dx%d fmt=%d",
+            __func__, sum / 6250,
+            s8[460800], s8[460801],
+            d8[460800], d8[460801],
+            d8[921600], d8[921601],
+            bw, bh, bf);
     resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
 
     result.stream = mCamera3Stream;
