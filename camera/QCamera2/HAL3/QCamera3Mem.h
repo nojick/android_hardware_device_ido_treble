@@ -126,10 +126,14 @@ public:
     int32_t markFrameNumber(uint32_t index, uint32_t frameNumber);
     int32_t getFrameNumber(uint32_t index);
     void *getBufferHandle(uint32_t index);
+    int32_t getPlaceholderIndex() const { return mPlaceholderIndex; };
+    int32_t registerPlaceholder(size_t size);
+    size_t getBufSize(uint32_t index);
 private:
     buffer_handle_t *mBufferHandle[MM_CAMERA_MAX_NUM_FRAMES];
     struct private_handle_t *mPrivateHandle[MM_CAMERA_MAX_NUM_FRAMES];
     int32_t mCurrentFrameNumbers[MM_CAMERA_MAX_NUM_FRAMES];
+    int32_t mPlaceholderIndex;
 };
 
 };

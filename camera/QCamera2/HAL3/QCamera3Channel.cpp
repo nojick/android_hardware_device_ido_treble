@@ -679,7 +679,7 @@ int32_t QCamera3RegularChannel::start()
     ATRACE_CALL();
     int32_t rc = NO_ERROR;
 
-    if (0 < mMemory.getCnt()) {
+    if (mMemory.getCnt() >= 2) {
         rc = QCamera3Channel::start();
     }
     return rc;
@@ -700,8 +700,6 @@ int32_t QCamera3RegularChannel::start()
 int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameNumber)
 {
     ATRACE_CALL();
-    //FIX ME: Return buffer back in case of failures below.
-
     int32_t rc = NO_ERROR;
     int index;
 
@@ -743,14 +741,46 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer, uint32_t frameN
         }
     }
 
+    rc = mMemory.markFrameNumber((uint32_t)index, frameNumber);
+    if (NO_ERROR != rc) {
+        return rc;
+    }
+
+    if(!m_bIsActive) {
+        // подпорный буфер: гарантированный второй слот в ядре
+        if (mMemory.getPlaceholderIndex() < 0) {
+
+     size_t bufSize = mMemory.getBufSize((uint32_t)index);
+     if (bufSize == 0) {
+               ALOGE("%s: cannot get buffer size for placeholder", __func__);
+               return NO_MEMORY;
+            }
+            rc = mMemory.registerPlaceholder(bufSize);
+            if (NO_ERROR != rc) {
+                ALOGE("%s: registerPlaceholder failed %d", __func__, rc);
+                return rc;
+            }
+        }
+
+        rc = start();
+        if (NO_ERROR != rc) {
+            return rc;
+        }
+
+        // стримон закуил все зарегистрированные буферы, включая текущий;
+        // bufDone здесь не нужен — intf вернёт «already in kernel»
+        return NO_ERROR;
+    } else {
+        CDBG("%s: Request on an existing stream",__func__);
+    }
+
     rc = mStreams[0]->bufDone((uint32_t)index);
     if(rc != NO_ERROR) {
         ALOGE("%s: Failed to Q new buffer to stream",__func__);
         return rc;
     }
 
-    rc = mMemory.markFrameNumber((uint32_t) index, frameNumber);
-    return rc;
+    return NO_ERROR;
 }
 
 /*===========================================================================
@@ -810,6 +840,15 @@ void QCamera3RegularChannel::streamCbRoutine(
     if(!super_frame) {
          ALOGE("%s: Invalid Super buffer",__func__);
          return;
+    }
+
+    mm_camera_buf_def_t *frame = super_frame->bufs[0];
+    if (frame->buf_idx == (uint32_t)mMemory.getPlaceholderIndex()) {
+        // кадр в подпорном буфере: фреймворку не отдаём,
+        // буфер сразу в очередь ядра
+        mStreams[0]->bufDone(frame->buf_idx);
+        free(super_frame);
+        return;
     }
 
     if(super_frame->num_bufs != 1) {
