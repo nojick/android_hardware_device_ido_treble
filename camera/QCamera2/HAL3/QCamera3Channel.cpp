@@ -565,8 +565,9 @@ int32_t QCamera3RegularChannel::initialize()
         streamType = CAM_STREAM_TYPE_PREVIEW;
     } else if (mCamera3Stream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) {
         streamType = CAM_STREAM_TYPE_VIDEO;
-    } else if (mCamera3Stream->usage & GRALLOC_USAGE_HW_CAMERA_ZSL) {
-        streamType = CAM_STREAM_TYPE_SNAPSHOT;
+    } else if ((mCamera3Stream->usage & GRALLOC_USAGE_HW_CAMERA_ZSL)
+               == GRALLOC_USAGE_HW_CAMERA_ZSL) {
+       streamType = CAM_STREAM_TYPE_SNAPSHOT;
     } else if (mCamera3Stream->stream_type == CAMERA3_STREAM_OUTPUT) {
         streamType = CAM_STREAM_TYPE_PREVIEW;
     } else {
