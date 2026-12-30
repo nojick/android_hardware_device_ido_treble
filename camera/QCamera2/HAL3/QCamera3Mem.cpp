@@ -576,6 +576,14 @@ QCamera3GrallocMemory::QCamera3GrallocMemory()
     }
 }
 
+size_t QCamera3GrallocMemory::getBufSize(uint32_t index)
+{
+    if (index >= mBufferCount || mPrivateHandle[index] == NULL) {
+        return 0;
+    }
+    return (size_t)mPrivateHandle[index]->size;
+}
+
 /*===========================================================================
  * FUNCTION   : ~QCamera3GrallocMemory
  *

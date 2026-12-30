@@ -809,8 +809,21 @@ void QCamera3RegularChannel::streamCbRoutine(
         return;
     }
 
-    memcpy(dst, src, mFrameLen);
 
+    /* frame_len демона (1515392) больше gralloc-буфера (1474560):
+       хвост демона — паддинг и мета, в gralloc его писать нельзя */
+    size_t dstSize = mMemory.getBufSize(head.grallocIdx);
+    size_t copyLen = mFrameLen;
+    if (dstSize > 0 && dstSize < mFrameLen) {
+        ALOGE("%s: gralloc size %zu < frame_len %u, clamping copy",
+                __func__, dstSize, mFrameLen);
+        copyLen = dstSize;
+    }
+    if (dstSize == 0) {
+        ALOGE("%s: gralloc size unknown, skipping copy", __func__);
+        copyLen = 0;
+    }
+    memcpy(dst, src, copyLen);
     resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
 
     result.stream = mCamera3Stream;
