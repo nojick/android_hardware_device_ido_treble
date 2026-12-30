@@ -782,7 +782,7 @@ int QCamera3GrallocMemory::cacheOps(uint32_t index, unsigned int cmd)
 int QCamera3GrallocMemory::getRegFlags(uint8_t *regFlags) const
 {
     for (uint32_t i = 0; i < mBufferCount; i ++)
-        regFlags[i] = 0;
+        regFlags[i] = (mBufferHandle[i] != NULL);
     return NO_ERROR;
 }
 

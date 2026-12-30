@@ -154,7 +154,7 @@ const int32_t available_thumbnail_sizes[] = {0, 0,
 camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
     .initialize                         = QCamera3HardwareInterface::initialize,
     .configure_streams                  = QCamera3HardwareInterface::configure_streams,
-    .register_stream_buffers            = NULL,
+    .register_stream_buffers            = QCamera3HardwareInterface::register_stream_buffers,
     .construct_default_request_settings = QCamera3HardwareInterface::construct_default_request_settings,
     .process_capture_request            = QCamera3HardwareInterface::process_capture_request,
     .get_metadata_vendor_tag_ops        = NULL,
@@ -4345,6 +4345,49 @@ const camera_metadata_t* QCamera3HardwareInterface::
 
     CDBG("%s: X", __func__);
     return fwk_metadata;
+}
+
+int QCamera3HardwareInterface::register_stream_buffers(
+        const struct camera3_device *device,
+        const camera3_stream_buffer_set_t *buffer_set)
+{
+    CDBG("%s: E", __func__);
+    QCamera3HardwareInterface *hw =
+        reinterpret_cast<QCamera3HardwareInterface *>(device->priv);
+    if (!hw) {
+        ALOGE("%s: NULL camera device", __func__);
+        return -ENODEV;
+    }
+    int rc = hw->registerStreamBuffers(buffer_set);
+    CDBG("%s: X", __func__);
+    return rc;
+}
+
+int QCamera3HardwareInterface::registerStreamBuffers(
+        const camera3_stream_buffer_set_t *bufferSet)
+{
+    int rc = NO_ERROR;
+    if (bufferSet == NULL || bufferSet->stream == NULL
+            || bufferSet->buffers == NULL) {
+        ALOGE("%s: Invalid buffer set", __func__);
+        return -EINVAL;
+    }
+
+    pthread_mutex_lock(&mMutex);
+    camera3_stream_t *stream = bufferSet->stream;
+    QCamera3Channel *channel = (QCamera3Channel *)stream->priv;
+    if (channel == NULL) {
+        ALOGE("%s: Channel not found for stream %p", __func__, stream);
+        pthread_mutex_unlock(&mMutex);
+        return -EINVAL;
+    }
+    rc = channel->registerStreamBuffers(bufferSet);
+    if (rc < 0) {
+        ALOGE("%s: registerStreamBuffers failed on stream %p, rc %d",
+                __func__, stream, rc);
+    }
+    pthread_mutex_unlock(&mMutex);
+    return rc;
 }
 
 /*===========================================================================

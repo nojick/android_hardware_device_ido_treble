@@ -84,6 +84,8 @@ public:
     virtual int32_t registerBuffer(buffer_handle_t *buffer) = 0;
     virtual QCamera3Memory *getStreamBufs(uint32_t len) = 0;
     virtual void putStreamBufs() = 0;
+    virtual int32_t registerStreamBuffers(
+            const camera3_stream_buffer_set_t *bufferSet);
 
     QCamera3Stream *getStreamByHandle(uint32_t streamHandle);
     uint32_t getMyHandle() const {return m_handle;};
@@ -149,6 +151,8 @@ public:
     virtual void putStreamBufs();
     mm_camera_buf_def_t* getInternalFormatBuffer(buffer_handle_t* buffer);
     virtual int32_t registerBuffer(buffer_handle_t *buffer);
+    virtual int32_t registerStreamBuffers(
+            const camera3_stream_buffer_set_t *bufferSet);
 
 public:
     static uint32_t kMaxBuffers;
