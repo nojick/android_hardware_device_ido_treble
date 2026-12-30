@@ -84,11 +84,6 @@ class QCamera3HardwareInterface {
 public:
     /* static variable and functions accessed by camera service */
     static camera3_device_ops_t mCameraOps;
-    static int register_stream_buffers(
-            const struct camera3_device *device,
-            const camera3_stream_buffer_set_t *buffer_set);
-    int registerStreamBuffers(
-            const camera3_stream_buffer_set_t *bufferSet);
     static int initialize(const struct camera3_device *,
                 const camera3_callback_ops_t *callback_ops);
     static int configure_streams(const struct camera3_device *,
