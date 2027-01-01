@@ -186,6 +186,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
       mInputStream(NULL),
       mMetadataChannel(NULL),
       mPictureChannel(NULL),
+      mFrameHostChannel(NULL),
       mFirstRequest(false),
       mParamHeap(NULL),
       mParameters(NULL),
@@ -538,6 +539,7 @@ int QCamera3HardwareInterface::configureStreams(
 
     camera3_stream_t *inputStream = NULL;
     camera3_stream_t *jpegStream = NULL;
+    mFrameHostChannel = NULL;
    /* cam_stream_size_info_t stream_config_info;  @unused */
 
     for (size_t i = 0; i < streamList->num_streams; i++) {
@@ -683,6 +685,17 @@ int QCamera3HardwareInterface::configureStreams(
                     }
 
                     newStream->priv = channel;
+                    if (mFrameHostChannel == NULL) {
+                        mFrameHostChannel = (QCamera3RegularChannel *)channel;
+                        ALOGE("HAL3: host channel for stream %p (daemon stream)",
+                              newStream);
+                    } else {
+                        ((QCamera3RegularChannel *)channel)->setVirtual(true);
+                        mFrameHostChannel->addVirtual(
+                                (QCamera3RegularChannel *)channel);
+                        ALOGE("HAL3: virtual channel for stream %p (copy from host)",
+                              newStream);
+                    }
                     break;
                 case HAL_PIXEL_FORMAT_BLOB:
                     newStream->max_buffers = QCamera3PicChannel::kMaxBuffers;
@@ -1136,12 +1149,18 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             }
             result.output_buffers = result_buffers;
 
+            /* Легаси-HAL отдаёт результат целиком, без партиций */
+            result.partial_result = 1;
+
             mCallbackOps->process_capture_result(mCallbackOps, &result);
             CDBG("%s: meta frame_number = %d, capture_time = %lld",
                     __func__, result.frame_number, current_capture_time);
             free_camera_metadata((camera_metadata_t *)result.result);
             delete[] result_buffers;
         } else {
+            /* Легаси-HAL отдаёт результат целиком, без партиций */
+            result.partial_result = 1;
+
             mCallbackOps->process_capture_result(mCallbackOps, &result);
             CDBG("%s: meta frame_number = %d, capture_time = %lld",
                         __func__, result.frame_number, current_capture_time);

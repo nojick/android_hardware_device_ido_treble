@@ -203,6 +203,7 @@ private:
     camera3_stream_t *mInputStream;
     QCamera3MetadataChannel *mMetadataChannel;
     QCamera3PicChannel *mPictureChannel;
+    QCamera3RegularChannel *mFrameHostChannel;
 
      //First request yet to be processed after configureStreams
     bool mFirstRequest;

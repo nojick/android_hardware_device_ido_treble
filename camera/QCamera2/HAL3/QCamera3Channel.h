@@ -153,6 +153,13 @@ public:
     mm_camera_buf_def_t* getInternalFormatBuffer(buffer_handle_t* buffer);
     virtual int32_t registerBuffer(buffer_handle_t *buffer);
 
+    /* Виртуальный канал: демоновского стрима нет, кадры приходят
+       копией от хост-канала через deliverFrame() */
+    void setVirtual(bool v) { mIsVirtual = v; }
+    bool isVirtual() const { return mIsVirtual; }
+    void deliverFrame(void *frameData, size_t frameLen);
+    void addVirtual(QCamera3RegularChannel *ch) { mVirtualSubs.push_back(ch); }
+
 public:
     static uint32_t kMaxBuffers;
 private:
@@ -168,6 +175,8 @@ private:
     Vector<PendingBuf> mPendingQ;      // FIFO: буфер, ждущий кадр
     Mutex              mPendingLock;
 private:
+    bool mIsVirtual;
+    Vector<QCamera3RegularChannel*> mVirtualSubs;
     int32_t initialize(struct private_handle_t *priv_handle);
 
     camera3_stream_t *mCamera3Stream;

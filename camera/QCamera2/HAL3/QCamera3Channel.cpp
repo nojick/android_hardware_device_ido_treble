@@ -365,6 +365,8 @@ mm_camera_buf_def_t* QCamera3RegularChannel::getInternalFormatBuffer(
     int32_t index;
     if(buffer == NULL)
         return NULL;
+    if (mStreams[0] == NULL)
+        return NULL;
     index = mMemory.getMatchBufIndex((void*)buffer);
     if(index < 0) {
         ALOGE("%s: Could not find object among registered buffers",__func__);
@@ -465,6 +467,7 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mFrameLen(0),
                         mRingAllocated(false)
 {
+    mIsVirtual = false;
 }
 
 /*===========================================================================
@@ -497,6 +500,7 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
                         mFrameLen(0),
                         mRingAllocated(false)
 {
+    mIsVirtual = false;
 }
 
 /*===========================================================================
@@ -511,6 +515,7 @@ QCamera3RegularChannel::QCamera3RegularChannel(uint32_t cam_handle,
 QCamera3RegularChannel::~QCamera3RegularChannel()
 {
     releaseRingBuffers();
+    mIsVirtual = false;
 }
 
 void QCamera3RegularChannel::releaseRingBuffers()
@@ -551,6 +556,11 @@ int32_t QCamera3RegularChannel::initialize()
     int32_t rc = NO_ERROR;
     cam_format_t streamFormat;
     cam_dimension_t streamDim;
+
+    if (mIsVirtual) {
+        ALOGE("HAL3: virtual channel: skip daemon stream creation");
+        return NO_ERROR;
+    }
 
     if (NULL == mCamera3Stream) {
         ALOGE("%s: Camera stream uninitialized", __func__);
@@ -642,6 +652,11 @@ int32_t QCamera3RegularChannel::start()
     ATRACE_CALL();
     int32_t rc = NO_ERROR;
 
+    if (mIsVirtual) {
+        m_bIsActive = true;
+        return NO_ERROR;
+    }
+
     if (0 < mMemory.getCnt()) {
         rc = QCamera3Channel::start();
     }
@@ -673,6 +688,7 @@ int32_t QCamera3RegularChannel::request(buffer_handle_t *buffer,
     }
 
     index = mMemory.getMatchBufIndex((void*)buffer);
+    ALOGE("%s: HAL3: entrance index = %d ", __func__, index);
     if (index < 0) {
         rc = registerBuffer(buffer);
         if (NO_ERROR != rc) {
@@ -726,7 +742,23 @@ int32_t QCamera3RegularChannel::registerBuffer(buffer_handle_t *buffer)
     ATRACE_CALL();
     int rc = 0;
 
-    if (0 == m_numStreams) {
+    ALOGE("HAL3: %s: regBuf this=%p numStreams=%d isVirtual=%d",  __func__,
+          this, m_numStreams, (int)mIsVirtual);
+
+    if (mIsVirtual) {
+        /* Демоновского стрима нет: initialize() не нужен, mNumBufs = 0.
+           Регистрируем gralloc-буфер напрямую. */
+        rc = mMemory.registerBuffer(buffer);
+        if (ALREADY_EXISTS == rc)
+            return NO_ERROR;
+        if (rc != NO_ERROR) {
+            ALOGE("HAL3: virtual: registerBuffer failed %d", rc);
+            return rc;
+        }
+        return NO_ERROR;
+    }
+
+    if (0 == m_numStreams && !mIsVirtual) {
         rc = initialize();
         if (rc != NO_ERROR) {
             ALOGE("%s: Couldn't initialize camera stream %d",
@@ -751,7 +783,6 @@ int32_t QCamera3RegularChannel::registerBuffer(buffer_handle_t *buffer)
 
     return rc;
 }
-
 void QCamera3RegularChannel::streamCbRoutine(
                             mm_camera_super_buf_t *super_frame,
                             QCamera3Stream *stream)
@@ -849,6 +880,13 @@ void QCamera3RegularChannel::streamCbRoutine(
 
     mChannelCB(NULL, &result, (uint32_t)head.frameNumber, mUserData);
 
+    /* Раздаём кадр виртуальным каналам, пока данные кольца ещё живы */
+    if (!mVirtualSubs.isEmpty()) {
+        for (uint32_t i = 0; i < mVirtualSubs.size(); i++) {
+            mVirtualSubs[i]->deliverFrame(src, copyLen);
+        }
+    }
+
     {
         Mutex::Autolock l(mPendingLock);
         mPendingQ.removeAt(0);
@@ -858,9 +896,68 @@ void QCamera3RegularChannel::streamCbRoutine(
     return;
 }
 
+/* Кадр приходит от хост-канала (данные кольца хоста). Свой демоновский
+   стрим отсутствует, поэтому bufDone не нужен. */
+void QCamera3RegularChannel::deliverFrame(void *frameData, size_t frameLen)
+{
+    buffer_handle_t *resultBuffer;
+    camera3_stream_buffer_t result;
+    PendingBuf head;
+    uint8_t *dst;
+    size_t copyLen, dstSize;
+
+    if (frameData == NULL || frameLen == 0) {
+        ALOGE("%s: invalid frame from host", __func__);
+        return;
+    }
+
+    {
+        Mutex::Autolock l(mPendingLock);
+        if (mPendingQ.isEmpty()) {
+            ALOGE("HAL3: virtual: no pending buffer, frame dropped");
+            return;
+        }
+        head = mPendingQ.itemAt(0);
+        mPendingQ.removeAt(0);
+    }
+
+    dst = getGrallocPtr(head.grallocIdx);
+    if (dst == NULL) {
+        ALOGE("HAL3: virtual: no gralloc ptr for idx %u", head.grallocIdx);
+        return;
+    }
+
+    copyLen = frameLen;
+    dstSize = mMemory.getBufSize(head.grallocIdx);
+    if (dstSize > 0 && dstSize < frameLen) {
+        ALOGE("%s: gralloc size %zu < frame_len %zu, clamping copy",
+                __func__, dstSize, frameLen);
+        copyLen = dstSize;
+    }
+    if (dstSize == 0) {
+        ALOGE("%s: gralloc size unknown, skipping copy", __func__);
+        copyLen = 0;
+    }
+    memcpy(dst, frameData, copyLen);
+
+    resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
+    result.stream = mCamera3Stream;
+    result.buffer = resultBuffer;
+    result.status = CAMERA3_BUFFER_STATUS_OK;
+    result.acquire_fence = -1;
+    result.release_fence = -1;
+
+    mChannelCB(NULL, &result, (uint32_t)head.frameNumber, mUserData);
+}
+
 QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t len)
 {
     int32_t rc = NO_ERROR;
+
+    if (mIsVirtual) {
+        ALOGE("HAL3: virtual channel has no daemon buffers");
+        return NULL;
+    }
 
     if (mRingAllocated) {
         return mRingMemory;
@@ -897,6 +994,10 @@ QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t len)
 
 void QCamera3RegularChannel::putStreamBufs()
 {
+    if (mIsVirtual) {
+        mMemory.unregisterBuffers();
+        return;
+    }
     releaseRingBuffers();
     mMemory.unregisterBuffers();
 }
@@ -1004,6 +1105,11 @@ QCamera3Memory* QCamera3MetadataChannel::getStreamBufs(uint32_t len)
 
 int32_t QCamera3RegularChannel::stop()
 {
+    if (mIsVirtual) {
+        m_bIsActive = false;
+        return NO_ERROR;
+    }
+
     /* Остановленный канал теряет регистрацию буферов демоном —
        старое кольцо нельзя переиспользовать, освобождаем */
     if (mRingMemory != NULL) {
