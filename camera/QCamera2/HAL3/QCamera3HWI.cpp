@@ -1923,7 +1923,13 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
     }
     uint8_t curr_entry = GET_FIRST_PARAM_ID(metadata);
     uint8_t next_entry;
+    int guard = 0;
     while (curr_entry != CAM_INTF_PARM_MAX) {
+        if (++guard > 256) {
+            ALOGE("HAL3: metadata loop runaway: entry=%d, aborted after 256 steps",
+                  curr_entry);
+            break;
+        }
        switch (curr_entry) {
          case CAM_INTF_META_FACE_DETECTION:{
              cam_face_detection_data_t *faceDetectionInfo =
@@ -2189,12 +2195,21 @@ QCamera3HardwareInterface::translateCbMetadataToResultMetadata
           }
           case CAM_INTF_PARM_LED_MODE:
              break;
-          default:
-             CDBG("%s: This is not a valid metadata type to report to fwk, %d",
-                   __func__, curr_entry);
+          default: {
+             static bool notValidPrinted = false;
+             if (!notValidPrinted) {
+                 notValidPrinted = true;
+                 ALOGE("%s: This is not a valid metadata type to report to fwk, %d",
+                       __func__, curr_entry);
+             }
              break;
+          }
        }
        next_entry = GET_NEXT_PARAM_ID(curr_entry, metadata);
+       if (next_entry == curr_entry) {
+           ALOGE("HAL3: metadata self-loop on entry %d, breaking", curr_entry);
+           break;
+       }
        curr_entry = next_entry;
     }
     resultMetadata = camMetadata.release();
