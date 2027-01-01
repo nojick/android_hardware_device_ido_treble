@@ -881,10 +881,17 @@ void QCamera3RegularChannel::streamCbRoutine(
     const uint8_t *srcUV = src + srcUVOff;
     uint8_t *dstY  = dst;
     uint8_t *dstUV = dst + dstUVOff;
+
     for (int row = 0; row < srcH; row++)
         memcpy(dstY + (size_t)row * w, srcY + (size_t)row * w, w);
-    for (int row = 0; row < srcH / 2; row++)
-        memcpy(dstUV + (size_t)row * w, srcUV + (size_t)row * w, w);
+    for (int row = 0; row < srcH / 2; row++) {
+        const uint8_t *s = srcUV + (size_t)row * w;
+        uint8_t *d = dstUV + (size_t)row * w;
+        for (int x = 0; x < w; x += 2) {
+            d[x]     = s[x + 1];
+            d[x + 1] = s[x];
+        }
+    }
 
     /* Диагностика: каждый кадр, без static-масок */
     uint8_t *s8 = (uint8_t *)src, *d8 = (uint8_t *)dst;
@@ -926,6 +933,7 @@ void QCamera3RegularChannel::streamCbRoutine(
     free(super_frame);
     return;
 }
+
 /* Кадр приходит от хост-канала (данные кольца хоста). Свой демоновский
    стрим отсутствует, поэтому bufDone не нужен. */
 void QCamera3RegularChannel::deliverFrame(void *frameData, size_t frameLen)
