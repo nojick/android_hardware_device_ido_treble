@@ -783,6 +783,7 @@ int32_t QCamera3RegularChannel::registerBuffer(buffer_handle_t *buffer)
 
     return rc;
 }
+
 void QCamera3RegularChannel::streamCbRoutine(
                             mm_camera_super_buf_t *super_frame,
                             QCamera3Stream *stream)
@@ -815,7 +816,7 @@ void QCamera3RegularChannel::streamCbRoutine(
         return;
     }
 
-    /* Индекс теперь — кольцевой, а не gralloc */
+    /* Индекс — кольцевой, а не gralloc */
     ringIndex = (uint8_t)super_frame->bufs[0]->buf_idx;
 
     {
@@ -840,36 +841,66 @@ void QCamera3RegularChannel::streamCbRoutine(
         return;
     }
 
-
-    /* frame_len демона (1515392) больше gralloc-буфера (1474560):
-       хвост демона — паддинг и мета, в gralloc его писать нельзя */
+    /* Геометрия — из реальных буферов, без констант из головы */
+    int32_t bw = 0, bh = 0, bf = 0;
+    mMemory.getBufDim(head.grallocIdx, bw, bh, bf);
     size_t dstSize = mMemory.getBufSize(head.grallocIdx);
-    size_t copyLen = mFrameLen;
-    if (dstSize > 0 && dstSize < mFrameLen) {
-        ALOGE("%s: gralloc size %zu < frame_len %u, clamping copy",
-                __func__, dstSize, mFrameLen);
-        copyLen = dstSize;
-    }
-    if (dstSize == 0) {
-        ALOGE("%s: gralloc size unknown, skipping copy", __func__);
-        copyLen = 0;
-    }
-    memcpy(dst, src, copyLen);
 
+    /* Минимум для NV12 из реальной геометрии буфера */
+    size_t needed = (bw > 0 && bh > 0) ? (size_t)bw * bh * 3 / 2 : 0;
+    if (needed > 0 && dstSize > 0 && dstSize < needed) {
+        static uint32_t dropCnt = 0;
+        if (++dropCnt % 60 == 1) {
+            ALOGE("%s: gralloc size %zu < needed %zu (buf %dx%d), dropping (#%u)",
+                  __func__, dstSize, needed, bw, bh, dropCnt);
+        }
+        /* Запрос не должен висеть вечно: отдаём результат с ошибкой */
+        result.stream = mCamera3Stream;
+        result.buffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
+        result.status = CAMERA3_BUFFER_STATUS_ERROR;
+        result.acquire_fence = -1;
+        result.release_fence = -1;
+        mChannelCB(NULL, &result, (uint32_t)head.frameNumber, mUserData);
+        {
+            Mutex::Autolock l(mPendingLock);
+            mPendingQ.removeAt(0);
+        }
+        stream->bufDone(ringIndex);
+        free(super_frame);
+        return;
+    }
+
+    /* Копирование по плоскостям NV12, дефолтные оффсеты:
+       UV демона — сразу после Y (w*srcH = 921600),
+       UV gralloc — после его Y-плоскости (bw*bh). */
+    const int w = 1280, srcH = 720;
+    size_t srcUVOff = (size_t)w * srcH;
+    size_t dstUVOff = (bw > 0 && bh > 0) ? (size_t)bw * bh : (size_t)w * srcH;
+
+    const uint8_t *srcY  = src;
+    const uint8_t *srcUV = src + srcUVOff;
+    uint8_t *dstY  = dst;
+    uint8_t *dstUV = dst + dstUVOff;
+    for (int row = 0; row < srcH; row++)
+        memcpy(dstY + (size_t)row * w, srcY + (size_t)row * w, w);
+    for (int row = 0; row < srcH / 2; row++)
+        memcpy(dstUV + (size_t)row * w, srcUV + (size_t)row * w, w);
+
+    /* Диагностика: каждый кадр, без static-масок */
     uint8_t *s8 = (uint8_t *)src, *d8 = (uint8_t *)dst;
     uint32_t sum = 0;
     for (size_t i = 0; i < 100000; i += 16) {
         sum += s8[i];
     }
-    int32_t bw = 0, bh = 0, bf = 0;
-    mMemory.getBufDim(head.grallocIdx, bw, bh, bf);
-    ALOGE("%s: bright=%u mid=%02x %02x | d720=%02x %02x | uv=%02x %02x | "
+    ALOGE("%s: bright=%u mid=%02x %02x | d720=%02x %02x | "
+          "uv921=%02x %02x | uvdst=%02x %02x | size=%zu dstUV=%zu "
           "buf=%dx%d fmt=%d",
-            __func__, sum / 6250,
-            s8[460800], s8[460801],
-            d8[460800], d8[460801],
-            d8[921600], d8[921601],
-            bw, bh, bf);
+          __func__, sum / 6250,
+          s8[460800], s8[460801],
+          d8[460800], d8[460801],
+          s8[srcUVOff], s8[srcUVOff + 1],
+          d8[dstUVOff], d8[dstUVOff + 1],
+          dstSize, dstUVOff, bw, bh, bf);
     resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
 
     result.stream = mCamera3Stream;
@@ -883,7 +914,7 @@ void QCamera3RegularChannel::streamCbRoutine(
     /* Раздаём кадр виртуальным каналам, пока данные кольца ещё живы */
     if (!mVirtualSubs.isEmpty()) {
         for (uint32_t i = 0; i < mVirtualSubs.size(); i++) {
-            mVirtualSubs[i]->deliverFrame(src, copyLen);
+            mVirtualSubs[i]->deliverFrame(src, mFrameLen);
         }
     }
 
@@ -895,7 +926,6 @@ void QCamera3RegularChannel::streamCbRoutine(
     free(super_frame);
     return;
 }
-
 /* Кадр приходит от хост-канала (данные кольца хоста). Свой демоновский
    стрим отсутствует, поэтому bufDone не нужен. */
 void QCamera3RegularChannel::deliverFrame(void *frameData, size_t frameLen)
