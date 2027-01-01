@@ -174,7 +174,6 @@ private:
     };
     Vector<PendingBuf> mPendingQ;      // FIFO: буфер, ждущий кадр
     Mutex              mPendingLock;
-    Mutex              mCbLock;        /* защита копирования в streamCbRoutine от teardown */
 private:
     bool mIsVirtual;
     Vector<QCamera3RegularChannel*> mVirtualSubs;

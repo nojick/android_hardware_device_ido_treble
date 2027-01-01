@@ -520,16 +520,13 @@ QCamera3RegularChannel::~QCamera3RegularChannel()
 
 void QCamera3RegularChannel::releaseRingBuffers()
 {
-    {
-        Mutex::Autolock l(mCbLock);
-        if (mRingMemory != NULL) {
-            mRingMemory->deallocate();
-            delete mRingMemory;
-            mRingMemory = NULL;
-        }
-        mRingAllocated = false;
-        mFrameLen = 0;
+    if (mRingMemory != NULL) {
+        mRingMemory->deallocate();
+        delete mRingMemory;
+        mRingMemory = NULL;
     }
+    mRingAllocated = false;
+    mFrameLen = 0;
     Mutex::Autolock l(mPendingLock);
     mPendingQ.clear();
 }
@@ -805,15 +802,10 @@ void QCamera3RegularChannel::streamCbRoutine(
         ALOGE("%s: Multiple streams are not supported", __func__);
         return;
     }
-
     if (super_frame->bufs[0] == NULL) {
         ALOGE("%s: Super buffer has no valid buffer", __func__);
         return;
     }
-
-    /* Отсюда и до конца функции teardown памяти обязан ждать:
-       копирование, результат и возврат кадра кольцу идут под замком */
-    Mutex::Autolock l(mCbLock);
 
     /* Кольцо уже освобождено (stop) — кадр в никуда, отдаём демону */
     if (mRingMemory == NULL) {
@@ -830,12 +822,6 @@ void QCamera3RegularChannel::streamCbRoutine(
         Mutex::Autolock l(mPendingLock);
         if (mPendingQ.isEmpty()) {
             /* Запроса нет — кадр некуда выкладывать, отдаём кольцу */
-            static uint32_t dropCount = 0;
-            if (dropCount % 300 == 0) {     /* раз в ~10 секунд */
-                ALOGE("%s: no pending request, dropped frames total=%u",
-                      __func__, dropCount);
-            }
-            dropCount++;
             if (stream)
                 stream->bufDone(ringIndex);
             free(super_frame);
@@ -854,55 +840,36 @@ void QCamera3RegularChannel::streamCbRoutine(
         return;
     }
 
-    /* Проверка геометрии приёмника перед покопировочной записью.
-       Пишем по плоскостям только в буфер полных 1280x768 NV12 (1474560 байт).
-       Меньший или неизвестный буфер — кадр дропаем, писать нельзя. */
+
+    /* frame_len демона (1515392) больше gralloc-буфера (1474560):
+       хвост демона — паддинг и мета, в gralloc его писать нельзя */
     size_t dstSize = mMemory.getBufSize(head.grallocIdx);
-    if (dstSize < 1474560) {
-        static bool sizeWarn = false;
-        if (!sizeWarn) {
-            ALOGE("%s: gralloc size %zu < needed 1474560, dropping frame",
-                  __func__, dstSize);
-            sizeWarn = true;
-        }
-        stream->bufDone(ringIndex);
-        free(super_frame);
-        return;
+    size_t copyLen = mFrameLen;
+    if (dstSize > 0 && dstSize < mFrameLen) {
+        ALOGE("%s: gralloc size %zu < frame_len %u, clamping copy",
+                __func__, dstSize, mFrameLen);
+        copyLen = dstSize;
     }
-
-    /* Демон: Y 1280x720 с 0, UV 1280x360 с 921600 (без построчного паддинга).
-       Gralloc: NV12 1280x768: Y 983040, UV с 983040. */
-    const int w = 1280;                    // mCamera3Stream->width
-    const int srcH = 720;                  // высота кадра демона
-    const uint8_t *srcY  = src;
-    const uint8_t *srcUV = src + w * srcH;                 // 921600
-    uint8_t *dstY  = dst;
-    uint8_t *dstUV = dst + w * 768;                        // 983040
-
-    for (int row = 0; row < srcH; row++)
-        memcpy(dstY + row * w, srcY + row * w, w);
-    for (int row = 0; row < srcH / 2; row++)
-        memcpy(dstUV + row * w, srcUV + row * w, w);
-
-    /* Тест полосы: перекрасить левые 16 столбцов в нейтральный серый */
-    for (int row = 0; row < srcH / 2; row++)
-        memset(dstUV + row * w, 0x80, 16);
+    if (dstSize == 0) {
+        ALOGE("%s: gralloc size unknown, skipping copy", __func__);
+        copyLen = 0;
+    }
+    memcpy(dst, src, copyLen);
 
     uint8_t *s8 = (uint8_t *)src, *d8 = (uint8_t *)dst;
     uint32_t sum = 0;
     for (size_t i = 0; i < 100000; i += 16) {
         sum += s8[i];
     }
-    static uint32_t frameLogCount = 0;
-    if (frameLogCount % 30 == 0) {          /* примерно раз в секунду */
-        int32_t bw = 0, bh = 0, bf = 0;
-        mMemory.getBufDim(head.grallocIdx, bw, bh, bf);
-        ALOGE("%s: bright=%u frame=%u grUV=%02x %02x | buf=%dx%d fmt=%d",
-              __func__, sum / 6250, frameLogCount,
-              d8[983040], d8[983041],
-              bw, bh, bf);
-    }
-    frameLogCount++;
+    int32_t bw = 0, bh = 0, bf = 0;
+    mMemory.getBufDim(head.grallocIdx, bw, bh, bf);
+    ALOGE("%s: bright=%u mid=%02x %02x | d720=%02x %02x | uv=%02x %02x | "
+          "buf=%dx%d fmt=%d",
+            __func__, sum / 6250,
+            s8[460800], s8[460801],
+            d8[460800], d8[460801],
+            d8[921600], d8[921601],
+            bw, bh, bf);
     resultBuffer = (buffer_handle_t *)mMemory.getBufferHandle(head.grallocIdx);
 
     result.stream = mCamera3Stream;
@@ -916,7 +883,7 @@ void QCamera3RegularChannel::streamCbRoutine(
     /* Раздаём кадр виртуальным каналам, пока данные кольца ещё живы */
     if (!mVirtualSubs.isEmpty()) {
         for (uint32_t i = 0; i < mVirtualSubs.size(); i++) {
-            mVirtualSubs[i]->deliverFrame(src, mFrameLen);
+            mVirtualSubs[i]->deliverFrame(src, copyLen);
         }
     }
 
@@ -1032,7 +999,6 @@ void QCamera3RegularChannel::putStreamBufs()
         return;
     }
     releaseRingBuffers();
-    Mutex::Autolock l(mCbLock);
     mMemory.unregisterBuffers();
 }
 
@@ -1146,13 +1112,10 @@ int32_t QCamera3RegularChannel::stop()
 
     /* Остановленный канал теряет регистрацию буферов демоном —
        старое кольцо нельзя переиспользовать, освобождаем */
-    {
-        Mutex::Autolock l(mCbLock);
-        if (mRingMemory != NULL) {
-            mRingMemory->deallocate();
-            delete mRingMemory;
-            mRingMemory = NULL;
-        }
+    if (mRingMemory != NULL) {
+        mRingMemory->deallocate();
+        delete mRingMemory;
+        mRingMemory = NULL;
     }
     return QCamera3Channel::stop();
 }
